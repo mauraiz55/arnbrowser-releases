@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-14T09:46:24Z",
-  "version": "1.0.42",
-  "released_at": "2026-12-14T05:52:02Z",
-  "notes": "In running rows the Close button lines up with Open; the sidebar tooltips have room above the Workspace label; the Activity count waits for the profile list.",
+  "generated_at": "2026-12-14T11:13:56Z",
+  "version": "1.0.43",
+  "released_at": "2026-12-14T11:13:56Z",
+  "notes": "The Manager now reads its update information from GitHub (the old server stays as a fallback).",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.42/ArnBrowser-Manager_1.0.42_macarm64.zip",
-    "sha256": "826872d51af07aec1aba792cca9fbca5c2d51cae5a175065e8dba1ea1cddd873",
-    "size": 7424182
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.43/ArnBrowser-Manager_1.0.43_macarm64.zip",
+    "sha256": "29b69a112e310551d5b95f41260d0fd3285d5fa555e06a85b87da8eb640d1cc7",
+    "size": 7428595
   }
 }

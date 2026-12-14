@@ -2,7 +2,7 @@
 # Installs (or reinstalls) the newest ArnBrowser Manager on a Mac with Apple
 # silicon, from the release server:
 #
-#   curl -fsSL https://pub-742e414cf9f349e097bdb668ab37910e.r2.dev/install/macos.sh | bash
+#   curl -fsSL https://mauraiz55.github.io/arnbrowser-releases/install/macos.sh | bash
 #
 # A browser marks the files it downloads with the quarantine attribute, and
 # Gatekeeper then refuses the first start of an app that Apple did not sign
@@ -10,22 +10,27 @@
 # installed by this script starts without that step. Its own updates remove
 # the mark too (docs/MACOS.md).
 #
-# What it does: reads manager/stable-macarm64.json, downloads the zip it names,
+# What it does: reads manager/stable-macarm64.json (from GitHub Pages; when
+# that fails, once from the older R2 release server), downloads the zip it names,
 # checks its size and SHA-256, checks the bundle's code signature, puts
 # ArnBrowser-Manager.app into /Applications (or ~/Applications when
 # /Applications cannot be written) and opens it. An existing copy there is
 # moved to the Trash first. The data folder
 # (~/Library/Application Support/ArnBrowser) is not touched.
 #
-# Environment (for testing): ARN_SERVER (release server URL),
+# Environment (for testing): ARN_SERVER (release server URL; no fallback),
 # ARN_INSTALL_DIR (target folder), ARN_NO_OPEN=1 (do not open the app).
 
 # Everything is inside main, so a download cut off half way runs nothing.
 main() {
   set -euo pipefail
 
-  local server="${ARN_SERVER:-https://pub-742e414cf9f349e097bdb668ab37910e.r2.dev}"
+  local server="${ARN_SERVER:-https://mauraiz55.github.io/arnbrowser-releases}"
   server="${server%/}"
+  # The R2 release server keeps serving the lists while they move to GitHub
+  # Pages; read only when the list cannot be read there (not for ARN_SERVER).
+  local fallback=""
+  [ -n "${ARN_SERVER:-}" ] || fallback="https://pub-742e414cf9f349e097bdb668ab37910e.r2.dev"
   local app_name="ArnBrowser-Manager.app"
 
   say() { printf '%s\n' "$*"; }
@@ -47,8 +52,13 @@ main() {
   field() { plutil -extract "$1" raw -o - "$tmp/list.json" 2>/dev/null; }
 
   say "Reading the newest version..."
-  fetch "$server/manager/stable-macarm64.json" "$tmp/list.json" ||
-    die "could not read $server/manager/stable-macarm64.json"
+  if ! fetch "$server/manager/stable-macarm64.json" "$tmp/list.json"; then
+    [ -n "$fallback" ] || die "could not read $server/manager/stable-macarm64.json"
+    say "Could not read $server/manager/stable-macarm64.json; trying $fallback..."
+    server="$fallback"
+    fetch "$server/manager/stable-macarm64.json" "$tmp/list.json" ||
+      die "could not read $server/manager/stable-macarm64.json"
+  fi
   local platform version url sha size
   platform="$(field platform || true)"
   version="$(field version || true)"
