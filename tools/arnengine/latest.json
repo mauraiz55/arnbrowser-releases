@@ -1,0 +1,20 @@
+{
+  "version": "1.0.2",
+  "files": {
+    "arnengine-win64.exe": {
+      "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/arnengine-1.0.2/arnengine-1.0.2-win64.exe",
+      "sha256": "6174c5ffd5b7a6a7dae2b2860c145079a70311f1775644ae4c4e96b762d7ba5a",
+      "size": 7188480
+    },
+    "arnengine-linux64": {
+      "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/arnengine-1.0.2/arnengine-1.0.2-linux64",
+      "sha256": "8196756209bddaec9d3a7cc5c8c45495d59871b2b9a9d33f69f6e7ae7fc00fc3",
+      "size": 6918306
+    },
+    "arnengine-linuxarm64": {
+      "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/arnengine-1.0.2/arnengine-1.0.2-linuxarm64",
+      "sha256": "c271f9597c5316d6a079dcc4a408f1608e0453cde12005069efa254e13a12ffc",
+      "size": 6357154
+    }
+  }
+}
