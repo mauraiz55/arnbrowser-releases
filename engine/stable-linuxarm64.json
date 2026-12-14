@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-14T10:07:00Z",
+  "kernels": [
+    {
+      "milestone": 157,
+      "version": "157.0.8103.78.9",
+      "ua_version": "157.0.0.0",
+      "status": "active",
+      "default": true,
+      "platforms": {
+        "linuxarm64": {
+          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-linux-arm64-157.0.8103.78.9/arnbrowser-engine_157.0.8103.78.9_linuxarm64.tar.xz",
+          "sha256": "2f3ed0412188cebda921fcf7f9cd6e6644fe26b9de3e594202fefc409b5eff1d",
+          "size": 174550432,
+          "version": "157.0.8103.78.9"
+        }
+      }
+    }
+  ]
+}

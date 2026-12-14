@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "product": "arnmanager",
+  "generated_at": "2026-12-14T10:07:00Z",
+  "version": "1.0.40",
+  "released_at": "2026-12-14T06:05:54Z",
+  "notes": "Logging off, restarting Windows, or ending the Manager with taskkill now quits it cleanly, also when it is hidden in the tray, and the browsers it started close properly.\nIn running rows Close lines up with Open, counts stay hidden while profiles load instead of showing 0, and the sidebar tooltips no longer cover the Workspace label or the update banner.",
+  "package": {
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.40/arnmanager-1.0.40.exe",
+    "sha256": "c2ae86f5e164ef5b2c60c80c0b8f15eee1e5f210889fbad5d01b267dd4541ec9",
+    "size": 21315584
+  },
+  "installer": {
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.40/ArnBrowser-Setup-1.0.40.exe",
+    "sha256": "6601b9c654b4c4f6f611f8851489dcdb941e2de77e35074a75090f147b1028ef",
+    "size": 10462383
+  }
+}

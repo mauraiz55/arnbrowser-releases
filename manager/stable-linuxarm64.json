@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "product": "arnmanager",
+  "generated_at": "2026-12-14T10:07:00Z",
+  "version": "1.0.41",
+  "released_at": "2026-12-14T06:19:22Z",
+  "notes": "Close in running rows now sits exactly where Open does, the sidebar tooltips end further above the Workspace label, and the Activity count stays hidden while profiles load.",
+  "platform": "linuxarm64",
+  "package": {
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.41/arnmanager-1.0.41-linuxarm64",
+    "sha256": "1531b61dda5559495a41dbf87ed2ddd1440df48d2d81a7c6a61f0cbcbb46f1d8",
+    "size": 18402616
+  },
+  "installer": {
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.41/arnbrowser-manager_1.0.41_arm64.deb",
+    "sha256": "4f4743d911bb5971607cbaaa3326bc448ab453261b7fec4d4df01d32dc2d52cc",
+    "size": 5557116
+  }
+}
