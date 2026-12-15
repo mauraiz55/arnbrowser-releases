@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-14T11:35:37Z",
-  "version": "1.0.41",
-  "released_at": "2026-12-14T11:35:37Z",
-  "notes": "The Manager reads its update and browser version lists from GitHub Pages first, with the previous update server as a fallback.",
+  "generated_at": "2026-12-15T10:44:28Z",
+  "version": "1.0.42",
+  "released_at": "2026-12-15T10:44:28Z",
+  "notes": "A profile restored from Trash can no longer be removed by the trash cleanup; start page changes no longer come back after saving a profile; Pixel 10 phones are not offered for new profiles for now.",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.41/arnmanager-1.0.41.exe",
-    "sha256": "82c80bc3364bb23536fa3bb761c816ea05d2b2d76723541e3612f41871b4d162",
-    "size": 21322752
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.42/arnmanager-1.0.42.exe",
+    "sha256": "04c0373c5c5793683d951800a6c9f4118b5fcb8dd6e46c0bc51b68495c546cf7",
+    "size": 21335040
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.41/ArnBrowser-Setup-1.0.41.exe",
-    "sha256": "a0c5821e2bfea2f7d919364010b6be11a213f130afcd79d77dcf678ad2f2fa62",
-    "size": 10466806
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.42/ArnBrowser-Setup-1.0.42.exe",
+    "sha256": "fd18da6cad43d77130cf57909982bb534288e547047d4e1d4ed66c122694eed8",
+    "size": 10473423
   }
 }
