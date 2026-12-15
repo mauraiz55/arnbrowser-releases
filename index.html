@@ -22,6 +22,11 @@
   pre { margin: 12px 0 0; padding: 10px 12px; background: var(--code); border-radius: 7px; overflow-x: auto; font-size: 13px; }
   .copy { margin-top: 8px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
   .err { color: #c0392b; font-size: 13px; margin-top: 10px; }
+  .detected { color: var(--muted); font-size: 13px; margin: -16px 0 18px; }
+  details.other { margin-top: 22px; }
+  details.other > summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+  details.other[open] > summary { margin-bottom: 14px; }
+  .card.main { border-color: var(--accent); }
   footer { margin-top: 30px; color: var(--muted); font-size: 13px; }
   footer a { color: var(--accent); }
 </style>
@@ -30,9 +35,11 @@
 <main>
   <h1>ArnBrowser Manager</h1>
   <p class="sub">Download the newest Manager for your computer. After the first install the Manager updates itself and downloads the browser engine by itself.</p>
+  <p class="detected" id="detected" hidden></p>
+  <div id="cards">
 
   <section class="card" id="mac">
-    <h2>macOS (Apple silicon) <span class="ver" data-ver="mac"></span></h2>
+    <h2>macOS (Apple silicon, M1 or newer) <span class="ver" data-ver="mac"></span></h2>
     <p class="alt">Open Terminal and run this command. It installs the Manager into Applications and starts it, without the Gatekeeper “not opened” warning.</p>
     <pre id="mac-cmd">curl -fsSL https://mauraiz55.github.io/arnbrowser-releases/install/macos.sh | bash</pre>
     <button class="copy" type="button" data-copy="mac-cmd">Copy command</button>
@@ -58,6 +65,9 @@
     <p class="alt">Install with <code>sudo apt install ./&lt;file&gt;.deb</code></p>
     <p class="alt" data-alt="linux-arm64"></p>
   </section>
+
+  </div>
+  <details class="other" id="other" hidden><summary>Other downloads</summary></details>
 
   <footer>
     Short links that always open the newest file:
@@ -97,6 +107,45 @@
       var alt = q('[data-alt="' + key + '"]');
       if (alt) { alt.className = "err"; alt.textContent = "Could not read the current version. Use GitHub Releases below."; }
     });
+  });
+
+  // Show the download for the visitor's system first; the others go under
+  // "Other downloads". Unknown systems (phones, others) see every card.
+  function detect() {
+    var ua = navigator.userAgent || "";
+    var uad = navigator.userAgentData;
+    var plat = (uad && uad.platform) || navigator.platform || "";
+    if (/Android|iPhone|iPad|iPod/i.test(ua) || (uad && uad.mobile)) return Promise.resolve(null);
+    if (/Win/i.test(plat) || /Windows/i.test(ua)) return Promise.resolve("windows");
+    if (/Mac/i.test(plat) || /Macintosh/i.test(ua)) {
+      // iPadOS asks for desktop pages as a Mac; a touch screen gives it away.
+      return Promise.resolve(navigator.maxTouchPoints > 1 ? null : "mac");
+    }
+    if (/Linux|X11|CrOS/i.test(plat + " " + ua)) {
+      if (/aarch64|arm64|armv8/i.test(plat + " " + ua)) return Promise.resolve("linux-arm64");
+      if (uad && uad.getHighEntropyValues) {
+        return uad.getHighEntropyValues(["architecture"]).then(function (v) {
+          return v.architecture === "arm" ? "linux-arm64" : "linux-x64";
+        }, function () { return "linux-x64"; });
+      }
+      return Promise.resolve("linux-x64");
+    }
+    return Promise.resolve(null);
+  }
+  var NAMES = { mac: "macOS", windows: "Windows", "linux-x64": "Linux x64", "linux-arm64": "Linux arm64" };
+  detect().then(function (mine) {
+    var cards = document.getElementById("cards");
+    var main = mine && document.getElementById(mine);
+    if (!main) return;
+    var other = document.getElementById("other");
+    Array.prototype.slice.call(cards.children).forEach(function (c) {
+      if (c !== main) other.appendChild(c);
+    });
+    main.classList.add("main");
+    other.hidden = false;
+    var note = document.getElementById("detected");
+    note.textContent = "Your computer looks like " + NAMES[mine] + ". Another system? See Other downloads below.";
+    note.hidden = false;
   });
   document.querySelectorAll("[data-copy]").forEach(function (b) {
     b.addEventListener("click", function () {
