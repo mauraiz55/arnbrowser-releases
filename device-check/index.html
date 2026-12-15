@@ -1,0 +1,425 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Device check</title>
+<style>html,body{overflow-x:hidden}body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#111}h1{font-size:26px;margin:0 0 4px}#st{font-size:22px;font-weight:600;margin:12px 0}#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#2563eb}#end button{font:600 18px system-ui;padding:14px 18px;margin:10px 8px 0 0;border:0;border-radius:10px;background:#2563eb;color:#fff}table{border-collapse:collapse;margin:12px 0;width:100%}td:first-child{white-space:nowrap;word-break:normal}table{width:100%;table-layout:fixed}td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #eee;overflow-wrap:anywhere}td:first-child{width:6.5em}details{margin-top:12px}#txt{width:100%;box-sizing:border-box;height:110px;font:11px monospace;margin-top:12px}.warn{color:#b45309;font-weight:600}</style></head>
+<body><h1>Device check</h1><div>Takes up to 20 seconds. Nothing to press. Asks for no permission.</div>
+<div id="st">Starting…</div><div id="bar"><i></i></div><table id="t"></table><div id="end" hidden><button id="copy">Copy result</button><button id="save">Save as file</button><details id="raw"><summary>Show the result text</summary><textarea id="txt" readonly></textarea></details></div>
+<script>
+const R = {v: 2}; const raw = {}; const T0 = performance.now();
+const $ = id => document.getElementById(id);
+const safe = (k, f) => { try { R[k] = f(); } catch (e) { R[k] = 'ERR ' + e.name + ': ' + e.message; } };
+const limit = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('timeout ' + ms)), ms))]);
+const asafe = async (k, f, ms = 12000) => { try { R[k] = await limit(f(), ms); } catch (e) { R[k] = 'ERR ' + e.name + ': ' + e.message; } };
+const step = async (n, text) => { $('st').textContent = text; $('bar').firstChild.style.width = n + '%'; await new Promise(r => setTimeout(r, 30)); };
+const row = (k, v, warn) => { const r = $('t').insertRow(); r.insertCell().textContent = k; const c = r.insertCell(); c.textContent = v; if (warn) c.className = 'warn'; };
+const plain = v => v === null || ['number', 'string', 'boolean'].includes(typeof v) ? v : ArrayBuffer.isView(v) || Array.isArray(v) ? [...v] : undefined;
+const b64 = f32 => { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+
+// ---- WebGL: every parameter by number, extensions in the browser's order ----
+function readGL(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const gl = c.getContext(kind); if (!gl) return 'none';
+  const o = {}; const names = {};
+  o.extensions = gl.getSupportedExtensions();
+  o.before = {}; // values before any extension is enabled
+  for (let p = gl; p; p = Object.getPrototypeOf(p)) for (const k of Object.getOwnPropertyNames(p)) if (/^[A-Z][A-Z0-9_]+$/.test(k)) { const v = gl[k]; if (typeof v === 'number') (names[v] ||= []).push(k); }
+  const read = list => { const out = {}; for (const e of list) { let v; try { v = gl.getParameter(+e); } catch { continue; } v = plain(v); if (v !== null && v !== undefined) out['0x' + (+e).toString(16).toUpperCase().padStart(4, '0')] = v; } while (gl.getError()) {} return out; };
+  o.before = read(Object.keys(names));
+  o.nullExtensions = []; const ext = {};
+  for (const n of o.extensions) { const e = gl.getExtension(n); if (!e) { o.nullExtensions.push(n); continue; } ext[n] = e; for (let p = e; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) for (const k of Object.getOwnPropertyNames(p)) if (/^[A-Z][A-Z0-9_]+$/.test(k)) { let v; try { v = e[k]; } catch { continue; } if (typeof v === 'number') (names[v] ||= []).push(k); } }
+  o.params = read(Object.keys(names)); o.names = {}; for (const k in o.params) o.names[k] = names[+k].join('|');
+  o.precision = {}; for (const s of ['VERTEX_SHADER', 'FRAGMENT_SHADER']) for (const p of ['LOW_FLOAT', 'MEDIUM_FLOAT', 'HIGH_FLOAT', 'LOW_INT', 'MEDIUM_INT', 'HIGH_INT']) { const f = gl.getShaderPrecisionFormat(gl[s], gl[p]); o.precision[s + '.' + p] = f && [f.rangeMin, f.rangeMax, f.precision]; }
+  o.attributes = gl.getContextAttributes(); o.bufferFormat = gl.drawingBufferFormat;
+  if (kind === 'webgl2') { o.samples = {}; for (const f of ['RGBA8', 'RGB8', 'RGB565', 'RGBA4', 'RGB5_A1', 'SRGB8_ALPHA8', 'RGB10_A2', 'R8', 'RG8', 'R8I', 'R8UI', 'RGBA8UI', 'RGBA16F', 'R32F', 'RGBA32F', 'R11F_G11F_B10F', 'DEPTH_COMPONENT16', 'DEPTH_COMPONENT24', 'DEPTH_COMPONENT32F', 'DEPTH24_STENCIL8', 'DEPTH32F_STENCIL8', 'STENCIL_INDEX8']) { try { o.samples[f] = plain(gl.getInternalformatParameter(gl.RENDERBUFFER, gl[f], gl.SAMPLES)); } catch (e) { o.samples[f] = 'ERR'; } } while (gl.getError()) {} }
+  // A small picture and the driver's own shader text.
+  const mk = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); return h; };
+  const vs = mk(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0,1);}');
+  const fs = mk(gl.FRAGMENT_SHADER, 'precision highp float;varying vec2 v;void main(){gl_FragColor=vec4(sin(v.x*91.7)*.5+.5,fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453),length(v),1);}');
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -.9, .95, -1, .1, 1]), gl.STATIC_DRAW);
+  const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  o.picture = c.toDataURL(); const d = ext.WEBGL_debug_shaders; if (d) o.translated = [d.getTranslatedShaderSource(vs), d.getTranslatedShaderSource(fs)];
+  const lose = ext.WEBGL_lose_context; if (lose) lose.loseContext();
+  return o;
+}
+
+// ---- WebGPU ----
+async function readGPU() {
+  if (!navigator.gpu) return 'none';
+  const obj = o => { const r = {}; for (const k in o) { const v = plain(o[k]); if (v !== undefined) r[k] = v; } return r; };
+  const out = {format: navigator.gpu.getPreferredCanvasFormat(), wgsl: [...(navigator.gpu.wgslLanguageFeatures || [])], adapters: {}};
+  for (const [n, q] of [['default', {}], ['low-power', {powerPreference: 'low-power'}], ['high-performance', {powerPreference: 'high-performance'}], ['compatibility', {featureLevel: 'compatibility'}], ['fallback', {forceFallbackAdapter: true}]]) {
+    const ad = await navigator.gpu.requestAdapter(q); if (!ad) { out.adapters[n] = null; continue; }
+    out.adapters[n] = {info: obj(ad.info), features: [...ad.features], limits: obj(ad.limits)};
+    if (n === 'default') { const dev = await ad.requestDevice(); out.device = {features: [...dev.features], limits: obj(dev.limits)}; dev.destroy(); }
+  }
+  return out;
+}
+
+// ---- Audio: real numbers of this processor ----
+async function readAudio() {
+  const SR = 44100, C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const render = async (len, f, ch = 1) => { const c = new C(ch, len, SR); f(c); return c.startRendering(); };
+  const osc = (c, type, hz) => { const o = c.createOscillator(); o.type = type; o.frequency.value = hz; o.start(); return o; };
+  const comp = (c, s) => { const k = c.createDynamicsCompressor(); k.threshold.value = -50; k.knee.value = 40; k.ratio.value = 12; k.attack.value = 0; k.release.value = .25; s.connect(k); k.connect(c.destination); };
+  const all = a => { let s = 0; for (const x of a) s += Math.abs(x); return s; }, win = a => { let s = 0; for (let i = 4500; i < 5000; i++) s += Math.abs(a[i]); return s; };
+  const o = {fpjs: {}, oscillators: {}};
+  for (const len of [5000, 10000, 44100]) { const d = (await render(len, c => comp(c, osc(c, 'triangle', 10000)))).getChannelData(0); o.fpjs[len] = win(d); if (len === 5000) raw.fpjs = b64(d); }
+  for (const t of ['sine', 'square', 'sawtooth', 'triangle']) for (const hz of [440, 10000]) { const d = (await render(5000, c => osc(c, t, hz).connect(c.destination))).getChannelData(0); o.oscillators[t + hz] = all(d); if (hz === 440 || t === 'triangle') raw[t + hz] = b64(d); }
+  const noise = new Float32Array(5000).map((_, i) => ((i * 7919) % 1000) / 1000 - .5);
+  const play = (c, data) => { const b = c.createBuffer(1, data.length, SR); b.copyToChannel ? b.copyToChannel(data, 0) : b.getChannelData(0).set(data); const s = c.createBufferSource(); s.buffer = b; s.start(); return s; };
+  const k = (await render(5000, c => comp(c, play(c, noise)))).getChannelData(0); raw.compressor = b64(k); o.compressor = all(k);
+  const q = (await render(5000, c => { const f = c.createBiquadFilter(); play(c, noise).connect(f); f.connect(c.destination); })).getChannelData(0); raw.biquad = b64(q); o.biquad = all(q);
+  o.constant = new Set((await render(4096, c => { const s = c.createConstantSource(); s.connect(c.destination); s.start(); })).getChannelData(0)).size;
+  o.copied = (await render(5000, c => play(c, noise).connect(c.destination))).getChannelData(0).reduce((n, x, i) => n + (x !== noise[i]), 0);
+  return o;
+}
+
+// ==== v2: more complete records (phones, tablets and desktops) ====
+const tryv = f => { try { return f(); } catch (e) { return 'ERR ' + e.name + ': ' + e.message; } };
+const atryv = async (f, ms = 5000) => { try { return await limit(Promise.resolve().then(f), ms); } catch (e) { return 'ERR ' + e.name + ': ' + e.message; } };
+const h32 = d => { let h = 0x811c9dc5; const s = typeof d === 'string'; for (let i = 0; i < d.length; i++) { h ^= s ? d.charCodeAt(i) : d[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }; // FNV-1a 32
+const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const px = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+const pxDiff = (a, b) => { if (!a || !b || a.length !== b.length) return -1; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) n++; return n; };
+// Draw the same thing in two canvases: picture, pixel hash, pixels that differ between the two (twice) and between two reads of one (readBack).
+const shot = (w, h, draw, keep) => tryv(() => { const a = cnv(w, h), b = cnv(w, h); const extra = draw(a.getContext('2d'), a); draw(b.getContext('2d'), b); const p = px(a); const p2 = px(a), o = {w, h, hash: h32(p), twice: pxDiff(p, px(b)), readBack: pxDiff(p, p2), png: a.toDataURL()}; if (o.readBack) { o.hashSecondRead = h32(p2); o.readBackThird = pxDiff(p2, px(a)); } o.pngHash = h32(o.png); if (extra !== undefined) o.extra = extra; if (keep) keep(a, p); return o; });
+
+// Approximation of FingerprintJS v4 src/sources/canvas.ts (renderTextImage, renderGeometryImage), written from memory.
+const FPJS_TEXT = 'Cwm fjordbank gly ' + String.fromCharCode(55357, 56835);
+function fpjsText(x) { x.textBaseline = 'alphabetic'; x.fillStyle = '#f60'; x.fillRect(100, 1, 62, 20); x.fillStyle = '#069'; x.font = '11pt "Times New Roman"'; x.fillText(FPJS_TEXT, 2, 15); x.fillStyle = 'rgba(102, 204, 0, 0.2)'; x.font = '18pt Arial'; x.fillText(FPJS_TEXT, 4, 45); }
+function fpjsGeometry(x) { x.globalCompositeOperation = 'multiply'; for (const [c, cx, cy] of [['#f2f', 40, 40], ['#2ff', 80, 40], ['#ff2', 60, 80]]) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, 40, 0, Math.PI * 2, true); x.closePath(); x.fill(); } x.fillStyle = '#f9c'; x.arc(60, 60, 60, 0, Math.PI * 2, true); x.arc(60, 60, 20, 0, Math.PI * 2, true); x.fill('evenodd'); }
+const EMOJI = ['😀', '😃', '😂', '🤣', '😍', '🥰', '😎', '🤔', '😴', '😭', '😡', '🥺', '👍', '👍🏽', '👋', '🙏', '💪', '❤️', '🔥', '✨', '🎉', '⭐', '✅', '❌', '⚠️', '🚀', '🌍', '🍕', '🐶', '🐱', '🇧🇩', '🇺🇸', '👨‍👩‍👧', '🏳️‍🌈', '☺️'];
+const OPS = ['source-over', 'source-in', 'source-out', 'source-atop', 'destination-over', 'destination-in', 'destination-out', 'destination-atop', 'lighter', 'copy', 'xor', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'];
+const TXT = 'Cwm fjordbank glyphs vext quiz 0123 Ωж ক 漢';
+
+function readCanvas2d() {
+  const o = {}; let mainText = null;
+  o.fpjsText = shot(240, 60, fpjsText, (c, p) => { mainText = p; o.formats = {}; for (const t of ['image/png', 'image/jpeg', 'image/webp']) o.formats[t] = tryv(() => { const u = c.toDataURL(t, .9); return {type: u.slice(5, u.indexOf(';')), length: u.length, hash: h32(u)}; }); });
+  o.fpjsWinding = tryv(() => { const x = cnv(10, 10).getContext('2d'); x.rect(0, 0, 10, 10); x.rect(2, 2, 6, 6); return !x.isPointInPath(5, 5, 'evenodd'); });
+  o.fpjsGeometry = shot(122, 110, fpjsGeometry);
+  o.emojiMetrics = tryv(() => { const x = cnv(10, 10).getContext('2d'); x.font = '32px sans-serif'; const m = {}; for (const e of EMOJI) { const t = x.measureText(e); m[e] = [t.width, t.actualBoundingBoxLeft, t.actualBoundingBoxRight, t.actualBoundingBoxAscent, t.actualBoundingBoxDescent, t.fontBoundingBoxAscent, t.fontBoundingBoxDescent]; } return {order: 'width,abbLeft,abbRight,abbAscent,abbDescent,fbbAscent,fbbDescent', m}; });
+  o.emojiImage = shot(300, 70, x => { x.font = '18px sans-serif'; x.textBaseline = 'top'; EMOJI.forEach((e, i) => x.fillText(e, (i % 15) * 20, (i / 15 | 0) * 22 + 2)); });
+  o.text = {}; for (const f of ['serif', 'sans-serif', 'monospace', 'system-ui']) o.text[f] = shot(300, 70, x => { const m = []; let y = 2; x.textBaseline = 'top'; x.fillStyle = '#222'; for (const s of [12, 16, 24]) { x.font = s + 'px ' + f; x.fillText(TXT, 2, y); const t = x.measureText(TXT); m.push([s, t.width, t.actualBoundingBoxLeft, t.actualBoundingBoxRight, t.actualBoundingBoxAscent, t.actualBoundingBoxDescent, t.fontBoundingBoxAscent, t.fontBoundingBoxDescent]); y += s + 6; } return m; });
+  o.gradients = shot(240, 60, x => { let g = x.createLinearGradient(0, 0, 80, 60); g.addColorStop(0, '#f00'); g.addColorStop(.5, 'rgba(0,255,0,.5)'); g.addColorStop(1, '#00f'); x.fillStyle = g; x.fillRect(0, 0, 80, 60); g = x.createRadialGradient(120, 30, 2, 125, 32, 38); g.addColorStop(0, '#ff0'); g.addColorStop(.6, '#0aa'); g.addColorStop(1, 'rgba(80,0,120,.3)'); x.fillStyle = g; x.fillRect(80, 0, 80, 60); if (!x.createConicGradient) return {conic: false}; g = x.createConicGradient(.5, 200, 30); g.addColorStop(0, '#e33'); g.addColorStop(.33, '#3e3'); g.addColorStop(.66, '#33e'); g.addColorStop(1, '#e33'); x.fillStyle = g; x.fillRect(160, 0, 80, 60); return {conic: true}; });
+  o.composite = shot(208, 32, x => { const ok = []; OPS.forEach((op, i) => { const c = cnv(16, 16), y = c.getContext('2d'); y.fillStyle = 'rgba(220,40,40,.9)'; y.fillRect(1, 1, 10, 10); y.globalCompositeOperation = op; if (y.globalCompositeOperation === op) ok.push(op); y.fillStyle = 'rgba(30,90,230,.7)'; y.beginPath(); y.arc(10, 10, 5.5, 0, 7); y.fill(); x.drawImage(c, (i % 13) * 16, (i / 13 | 0) * 16); }); return {order: OPS.join(','), unsupported: OPS.filter(k => !ok.includes(k))}; });
+  o.shadow = shot(240, 60, x => { x.shadowColor = 'rgba(0,0,80,.6)'; x.shadowBlur = 8; x.shadowOffsetX = 3; x.shadowOffsetY = 2; x.fillStyle = '#3a6'; x.fillRect(10, 10, 60, 36); x.font = '20px sans-serif'; x.fillStyle = '#c33'; x.fillText('Shadow 😀', 90, 38); });
+  o.curves = shot(240, 60, x => { x.lineWidth = 1.5; x.strokeStyle = '#123'; x.beginPath(); x.arc(30, 30, 22, .3, 5.9); x.stroke(); x.beginPath(); x.moveTo(60, 50); x.bezierCurveTo(80, -10, 120, 80, 150, 10); x.quadraticCurveTo(190, 60, 230, 20); x.stroke(); x.lineWidth = 3; x.lineCap = 'round'; x.setLineDash([4, 3]); x.beginPath(); x.ellipse(200, 40, 30, 12, .4, 0, 6.28); x.stroke(); });
+  o.pointInPath = tryv(() => { const x = cnv(100, 100).getContext('2d'); const p = new Path2D(); p.moveTo(10, 10); p.bezierCurveTo(90, 0, 100, 90, 50, 95); p.arc(30, 60, 25, 0, 5); p.closePath(); x.lineWidth = 4; const pts = [[50, 50], [12, 12], [10.4, 10.4], [90, 30], [30, 85.2], [55.5, 94], [5, 60], [70, 70.5]]; return pts.map(([a, b]) => [a, b, x.isPointInPath(p, a, b), x.isPointInPath(p, a, b, 'evenodd'), x.isPointInStroke(p, a, b)]); });
+  o.offscreenWindow = tryv(() => { if (typeof OffscreenCanvas === 'undefined') return 'unsupported'; const c = new OffscreenCanvas(240, 60), x = c.getContext('2d'); fpjsText(x); const p = x.getImageData(0, 0, 240, 60).data; return {hash: h32(p), diffFromMain: pxDiff(p, mainText)}; });
+  o.textFeatures = tryv(() => { const x = cnv(10, 10).getContext('2d'), r = {}; for (const k of ['letterSpacing', 'wordSpacing', 'fontKerning', 'fontStretch', 'fontVariantCaps', 'textRendering', 'direction', 'lang', 'imageSmoothingQuality', 'filter', 'reset', 'roundRect', 'createConicGradient', 'isContextLost', 'getContextAttributes']) r[k] = k in x ? (typeof x[k] === 'function' ? 'fn' : x[k]) : 'missing'; const s = 'AVAWAY To Wa fi ffl 0123'; x.font = '20px serif'; const w = () => x.measureText(s).width; r.width = w(); try { x.letterSpacing = '2px'; r.widthLetterSpacing2px = w(); x.letterSpacing = '0px'; } catch {} try { x.fontKerning = 'none'; r.widthNoKerning = w(); x.fontKerning = 'auto'; } catch {} try { x.textRendering = 'optimizeLegibility'; r.widthLegibility = w(); x.textRendering = 'geometricPrecision'; r.widthGeometric = w(); } catch {} r.contextAttributes = x.getContextAttributes ? x.getContextAttributes() : 'none'; return r; });
+  o._mainText = mainText; return o;
+}
+
+// ---- Fonts: about 500 names, by measured width against three base families ----
+const FONTS = [...new Set((`Arial,Arial Black,Arial Narrow,Arial Rounded MT Bold,Arial Unicode MS,Bahnschrift,Calibri,Calibri Light,Cambria,Cambria Math,Candara,Cascadia Code,Cascadia Mono,Comic Sans MS,Consolas,Constantia,Corbel,Courier New,Ebrima,Franklin Gothic Medium,Gabriola,Gadugi,Georgia,HoloLens MDL2 Assets,Impact,Ink Free,Javanese Text,Leelawadee UI,Lucida Console,Lucida Sans Unicode,Malgun Gothic,Marlett,Microsoft Himalaya,Microsoft JhengHei,Microsoft JhengHei UI,Microsoft New Tai Lue,Microsoft PhagsPa,Microsoft Sans Serif,Microsoft Tai Le,Microsoft YaHei,Microsoft YaHei UI,Microsoft Yi Baiti,MingLiU-ExtB,Mongolian Baiti,MS Gothic,MS PGothic,MS UI Gothic,MS Mincho,MS PMincho,MV Boli,Myanmar Text,Nirmala UI,Palatino Linotype,Segoe Fluent Icons,Segoe MDL2 Assets,Segoe Print,Segoe Script,Segoe UI,Segoe UI Emoji,Segoe UI Historic,Segoe UI Symbol,Segoe UI Variable,Segoe UI Variable Display,SimSun,SimSun-ExtB,NSimSun,SimHei,KaiTi,FangSong,DengXian,PMingLiU,MingLiU,DFKai-SB,Sitka,Sitka Text,Sylfaen,Symbol,Tahoma,Times New Roman,Trebuchet MS,Verdana,Webdings,Wingdings,Wingdings 2,Wingdings 3,Yu Gothic,Yu Gothic UI,Yu Mincho,Meiryo,Meiryo UI,Gulim,Dotum,Batang,Gungsuh,Mangal,Vrinda,Shonar Bangla,Kartika,Latha,Gautami,Tunga,Raavi,Shruti,Aparajita,Kokila,Utsaah,Iskoola Pota,Leelawadee,Estrangelo Edessa,Lucida Sans,Lucida Bright,Lucida Calligraphy,Lucida Fax,Lucida Handwriting,Book Antiqua,Bookman Old Style,Century,Century Gothic,Century Schoolbook,Garamond,Haettenschweiler,Monotype Corsiva,MS Reference Sans Serif,MS Reference Specialty,MS Outlook,Bookshelf Symbol 7,Agency FB,Algerian,Bauhaus 93,Bell MT,Berlin Sans FB,Bernard MT Condensed,Blackadder ITC,Bodoni MT,Britannic Bold,Broadway,Brush Script MT,Californian FB,Castellar,Centaur,Chiller,Colonna MS,Cooper Black,Copperplate Gothic Bold,Curlz MT,Edwardian Script ITC,Elephant,Engravers MT,Eras Bold ITC,Felix Titling,Footlight MT Light,Forte,Freestyle Script,French Script MT,Gigi,Gill Sans MT,Gloucester MT Extra Condensed,Goudy Old Style,Goudy Stout,Harlow Solid Italic,Harrington,High Tower Text,Imprint MT Shadow,Informal Roman,Jokerman,Juice ITC,Kristen ITC,Kunstler Script,Magneto,Maiandra GD,Matura MT Script Capitals,Mistral,Modern No. 20,Niagara Engraved,Old English Text MT,Onyx,Palace Script MT,Parchment,Perpetua,Playbill,Poor Richard,Pristina,Rage Italic,Ravie,Rockwell,Script MT Bold,Showcard Gothic,Snap ITC,Stencil,Tempus Sans ITC,Tw Cen MT,Viner Hand ITC,Vivaldi,Vladimir Script,Wide Latin,Aptos,Aptos Display,Grandview,Seaford,Skeena,Tenorite,Bierstadt,` +
+`Helvetica,Helvetica Neue,Avenir,Avenir Next,Avenir Next Condensed,Futura,Gill Sans,Optima,Palatino,Baskerville,Big Caslon,Bodoni 72,Bodoni 72 Oldstyle,Bodoni 72 Smallcaps,Bodoni Ornaments,Didot,American Typewriter,Andale Mono,Apple Chancery,Apple Braille,Apple Symbols,AppleGothic,AppleMyungjo,Apple SD Gothic Neo,Apple LiGothic,Apple LiSung,Arial Hebrew,Athelas,Ayuthaya,Bangla MN,Bangla Sangam MN,Baghdad,Beirut,Bradley Hand,Chalkboard,Chalkboard SE,Chalkduster,Charter,Cochin,Copperplate,Corsiva Hebrew,Damascus,DecoType Naskh,Devanagari MT,Devanagari Sangam MN,DIN Alternate,DIN Condensed,Diwan Kufi,Euphemia UCAS,Farah,Farisi,Galvji,Geeza Pro,Geneva,Gujarati MT,Gujarati Sangam MN,Gurmukhi MN,Gurmukhi Sangam MN,Herculanum,Hiragino Kaku Gothic Pro,Hiragino Kaku Gothic ProN,Hiragino Maru Gothic ProN,Hiragino Mincho ProN,Hiragino Sans,Hiragino Sans GB,Hoefler Text,InaiMathi,Iowan Old Style,ITF Devanagari,Kailasa,Kannada MN,Kannada Sangam MN,Kefa,Khmer MN,Khmer Sangam MN,Klee,Kohinoor Bangla,Kohinoor Devanagari,Kohinoor Gujarati,Kohinoor Telugu,Kokonor,Krungthep,KufiStandardGK,Lao MN,Lao Sangam MN,Lucida Grande,Luminari,Malayalam MN,Malayalam Sangam MN,Marion,Marker Felt,Menlo,Mishafi,Monaco,Mshtakan,Mukta Mahee,Muna,Myanmar MN,Myanmar Sangam MN,Nadeem,New Peninsula,Noteworthy,Noto Nastaliq Urdu,Oriya MN,Oriya Sangam MN,Osaka,Papyrus,Phosphate,PingFang HK,PingFang SC,PingFang TC,Plantagenet Cherokee,PT Mono,PT Sans,PT Serif,Raanana,Sana,Sathu,Savoye LET,Seravek,Shree Devanagari 714,SignPainter,Silom,Sinhala MN,Sinhala Sangam MN,Skia,Snell Roundhand,Songti SC,Songti TC,STHeiti,STSong,STKaiti,STXihei,STFangsong,Heiti SC,Heiti TC,Kaiti SC,Lantinghei SC,Libian SC,Wawati SC,Weibei SC,Xingkai SC,Yuanti SC,BiauKai,Sukhumvit Set,Superclarendon,Tamil MN,Tamil Sangam MN,Telugu MN,Telugu Sangam MN,Thonburi,Times,Toppan Bunkyu Gothic,Tsukushi A Round Gothic,Trattatello,Waseem,YuGothic,YuMincho,Zapfino,Zapf Dingbats,Apple Color Emoji,SF Pro,SF Pro Display,SF Pro Text,SF Pro Rounded,SF Compact,SF Mono,New York,.SF NS,.AppleSystemUIFont,Academy Engraved LET,Party LET,Al Nile,Al Tarikh,Arima,` +
+`Roboto,Roboto Condensed,Roboto Mono,Roboto Serif,Roboto Flex,Google Sans,Google Sans Text,Google Sans Display,Google Sans Mono,Google Sans Flex,Product Sans,Noto Sans,Noto Serif,Noto Sans Mono,Noto Mono,Noto Color Emoji,Noto Emoji,Noto Sans CJK SC,Noto Sans CJK TC,Noto Sans CJK JP,Noto Sans CJK KR,Noto Serif CJK SC,Noto Serif CJK JP,Noto Sans SC,Noto Sans TC,Noto Sans JP,Noto Sans KR,Noto Sans Bengali,Noto Sans Bengali UI,Noto Serif Bengali,Noto Sans Devanagari,Noto Serif Devanagari,Noto Sans Tamil,Noto Sans Telugu,Noto Sans Kannada,Noto Sans Malayalam,Noto Sans Gujarati,Noto Sans Gurmukhi,Noto Sans Oriya,Noto Sans Sinhala,Noto Sans Thai,Noto Sans Lao,Noto Sans Khmer,Noto Sans Myanmar,Noto Sans Arabic,Noto Naskh Arabic,Noto Sans Hebrew,Noto Sans Armenian,Noto Sans Georgian,Noto Sans Ethiopic,Noto Sans Symbols,Noto Sans Symbols 2,Noto Sans Math,Noto Sans Adlam,Droid Sans,Droid Sans Mono,Droid Serif,Droid Sans Fallback,Cutive Mono,Coming Soon,Dancing Script,Carrois Gothic SC,Source Sans Pro,SamsungOne,SamsungOneUI,Samsung Sans,SamsungSans,SamsungKorean,SEC Roboto Light,SECRobotoLight,Clock2016,OnePlus Sans,OnePlusSlate,MiSans,MiSans VF,MIUI EX,Mi Lanting,HarmonyOS Sans,HarmonyOS Sans SC,OPPOSans,OPlusSans,vivo Sans,VivoFont,Sony Sans,AndroidClock,Google Sans Clock,` +
+`DejaVu Sans,DejaVu Sans Mono,DejaVu Serif,Liberation Sans,Liberation Serif,Liberation Mono,Ubuntu,Ubuntu Mono,Ubuntu Condensed,Ubuntu Sans,Cantarell,FreeSans,FreeSerif,FreeMono,Nimbus Sans,Nimbus Sans L,Nimbus Roman,Nimbus Mono PS,URW Gothic,URW Bookman,C059,P052,Z003,D050000L,Bitstream Vera Sans,Bitstream Vera Serif,Bitstream Vera Sans Mono,Bitstream Charter,Courier 10 Pitch,Century Schoolbook L,Utopia,Fira Sans,Fira Mono,Fira Code,Hack,Inconsolata,Source Code Pro,Oxygen,Oxygen Mono,Open Sans,Lato,Montserrat,WenQuanYi Micro Hei,WenQuanYi Zen Hei,AR PL UMing CN,AR PL UKai CN,IPAGothic,IPAMincho,TakaoGothic,VL Gothic,Unifont,Lohit Bengali,Lohit Devanagari,Lohit Tamil,Lohit Telugu,Lohit Gujarati,Lohit Kannada,Lohit Malayalam,Lohit Punjabi,Lohit Odia,Kalimati,Gargi,Mukti Narrow,Rachana,Meera,Khmer OS,Padauk,Sarai,Abyssinica SIL,Gentium,Linux Libertine,Linux Libertine O,Linux Biolinum,Libertinus Serif,TeX Gyre Heros,TeX Gyre Termes,Latin Modern Roman,Comfortaa,Inter,JetBrains Mono,Purisa,Loma,Norasi,Tlwg Typo,Waree,Kinnari,Umpush,Sawasdee,Garuda,Carlito,Caladea,Gelasio,Arimo,Tinos,Cousine,Selawik,` +
+`Minion Pro,Myriad Pro,Adobe Caslon Pro,Adobe Garamond Pro,Adobe Jenson Pro,Adobe Song Std,Adobe Heiti Std,Adobe Ming Std,Adobe Myungjo Std,Adobe Fan Heiti Std,Adobe Gothic Std,Kozuka Gothic Pro,Kozuka Mincho Pro,Adobe Arabic,Adobe Hebrew,Adobe Devanagari,Birch Std,Blackoak Std,Brush Script Std,Chaparral Pro,Charlemagne Std,Cooper Std,Giddyup Std,Hobo Std,Letter Gothic Std,Lithos Pro,Mesquite Std,Nueva Std,OCR A Std,Orator Std,Poplar Std,Prestige Elite Std,Rosewood Std,Stencil Std,Tekton Pro,Trajan Pro,Trajan Pro 3,Bell Gothic Std,Source Han Sans,Source Han Serif,Source Han Sans SC,Acumin Pro,Source Serif Pro,Source Serif 4,` +
+`Nanum Gothic,NanumGothic,Nanum Myeongjo,Malgun Gothic Semilight,Siyam Rupali,SolaimanLipi,Kalpurush,Nikosh,Hind Siliguri,Mukti,Baloo Da 2,Tiro Bangla,Hind,Mukta,Poppins,Annapurna SIL,Sakal Bharati,Code2000,Raleway,Merriweather,Nunito,Playfair Display,Oswald,IBM Plex Sans,IBM Plex Mono,IBM Plex Serif,Work Sans,Quicksand,Josefin Sans,Rubik,Karla,Mulish,Barlow,Cabin,Titillium Web,Exo 2,Bebas Neue,Anton,Pacifico,Lobster,Abril Fatface,Courier,Monospace821 BT,Lucida Sans Typewriter,Bitstream Vera Sans Mono,Andale Mono WT,MS Sans Serif,MS Serif,Small Fonts,System,Terminal,Fixedsys,Modern,Roman,Script,ZWAdobeF,Wingdings,Marlett`).split(','))].filter(Boolean);
+function readFonts() {
+  const x = cnv(10, 10).getContext('2d'), S = 'mmmmmmmmmmlli WWW 0123 ক অ 漢字 あ 한', base = ['monospace', 'sans-serif', 'serif'];
+  const m = f => { x.font = '40px ' + f; const t = x.measureText(S); return [t.width, t.actualBoundingBoxAscent, t.actualBoundingBoxDescent]; };
+  const bw = base.map(b => m(b)), present = [], widths = {};
+  for (const f of FONTS) { const w = base.map(b => m(`"${f}", ${b}`)); if (w.some((v, i) => v.join() !== bw[i].join())) { present.push(f); widths[f] = w.map(v => v[0]); } }
+  return {tested: FONTS.length, text: S, base: Object.fromEntries(base.map((b, i) => [b, bw[i]])), widthsOrder: base.join(','), present, widths};
+}
+function readFontsCheck() { if (!document.fonts || !document.fonts.check) return 'unsupported'; const yes = [], no = []; for (const f of FONTS) { let r; try { r = document.fonts.check(`16px "${f}"`); } catch { r = null; } (r ? yes : no).push(f); } return {tested: FONTS.length, true: yes, false: no}; }
+
+// ---- Workers: one script for dedicated, shared and service workers ----
+function workerMain() {
+  const t = f => { try { return f(); } catch (e) { return 'ERR ' + e.name + ': ' + e.message; } };
+  const at = async (f, ms) => { try { return await Promise.race([f(), new Promise((_, n) => setTimeout(() => n(new Error('timeout ' + ms)), ms))]); } catch (e) { return 'ERR ' + e.name + ': ' + e.message; } };
+  const h32 = d => { let h = 0x811c9dc5; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
+  const run = async () => {
+    const n = self.navigator, o = {scope: self.constructor && self.constructor.name};
+    o.navigator = t(() => ({userAgent: n.userAgent, appVersion: n.appVersion, platform: n.platform, language: n.language, languages: [...(n.languages || [])], hardwareConcurrency: n.hardwareConcurrency, deviceMemory: n.deviceMemory, userAgentData: n.userAgentData ? n.userAgentData.toJSON() : 'none'}));
+    o.uaHigh = await at(async () => n.userAgentData ? n.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'model', 'platformVersion', 'fullVersionList', 'formFactors', 'wow64']) : 'none', 3000);
+    o.timezone = t(() => Intl.DateTimeFormat().resolvedOptions().timeZone); o.locale = t(() => Intl.DateTimeFormat().resolvedOptions().locale); o.tzOffset = new Date().getTimezoneOffset(); o.dateString = t(() => new Date(0).toString());
+    o.fontWidths = t(() => { if (typeof OffscreenCanvas === 'undefined') return 'no OffscreenCanvas'; const x = new OffscreenCanvas(10, 10).getContext('2d'), r = {}; for (const f of ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', '-apple-system', '"ArnNoSuchFont"']) { x.font = '40px ' + f; const m = x.measureText('mmmmmmmmmmlli WWW 0123'); r[f] = [m.width, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]; } return r; });
+    o.webgl = t(() => { if (typeof OffscreenCanvas === 'undefined') return 'no OffscreenCanvas'; const r = {}; for (const k of ['webgl', 'webgl2']) { const gl = new OffscreenCanvas(16, 16).getContext(k); if (!gl) { r[k] = 'none'; continue; } const e = gl.getExtension('WEBGL_debug_renderer_info'); r[k] = {vendor: gl.getParameter(gl.VENDOR), renderer: gl.getParameter(gl.RENDERER), version: gl.getParameter(gl.VERSION), uvendor: e && gl.getParameter(e.UNMASKED_VENDOR_WEBGL), urenderer: e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL), extensions: (gl.getSupportedExtensions() || []).length}; const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } return r; });
+    o.gpu = await at(async () => { if (!n.gpu) return 'none'; const a = await n.gpu.requestAdapter(); if (!a) return 'no adapter'; const i = a.info || {}; return {vendor: i.vendor, architecture: i.architecture, device: i.device, description: i.description, features: [...a.features].sort()}; }, 4000);
+    o.fpjsText = await at(async () => { if (typeof OffscreenCanvas === 'undefined') return 'no OffscreenCanvas'; const c = new OffscreenCanvas(240, 60), x = c.getContext('2d'); fpjsText(x); const p = x.getImageData(0, 0, 240, 60).data; const b = new Uint8Array(await (await c.convertToBlob()).arrayBuffer()); let s = ''; for (const v of b) s += String.fromCharCode(v); return {hash: h32(p), png: 'data:image/png;base64,' + btoa(s), pixels: p}; }, 4000);
+    return o;
+  };
+  const send = port => run().then(r => port.postMessage(r), e => port.postMessage({error: String(e)}));
+  if (typeof SharedWorkerGlobalScope !== 'undefined' && self instanceof SharedWorkerGlobalScope) self.onconnect = e => send(e.ports[0]);
+  else if (typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope) self.onmessage = e => send(e.ports[0]);
+  else self.onmessage = () => send(self);
+}
+async function readWorkers() {
+  const src = `const FPJS_TEXT=${JSON.stringify(FPJS_TEXT)};${fpjsText};(${workerMain})();`;
+  const url = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+  const ded = async () => { if (typeof Worker === 'undefined') return 'unsupported'; const w = new Worker(url); try { return await limit(new Promise((ok, no) => { w.onmessage = e => ok(e.data); w.onerror = e => no(new Error('worker error ' + (e.message || ''))); w.postMessage('go'); }), 9000); } finally { w.terminate(); } };
+  const shared = async () => { if (typeof SharedWorker === 'undefined') return 'unsupported'; const w = new SharedWorker(url, {name: 'arn-check-' + Date.now()}); try { return await limit(new Promise((ok, no) => { w.port.onmessage = e => ok(e.data); w.onerror = () => no(new Error('shared worker error')); }), 9000); } finally { w.port.close(); } };
+  const service = async () => { if (!('serviceWorker' in navigator)) return 'unavailable: no navigator.serviceWorker' + (isSecureContext ? '' : ' (not a secure context)'); let reg; try { reg = await navigator.serviceWorker.register('arn-sw.js', {scope: './arn-sw-check/'}); } catch (e) { return 'unavailable: ' + e.name + ': ' + e.message; } try { const sw = reg.installing || reg.waiting || reg.active; const ch = new MessageChannel(); return await limit(new Promise(ok => { ch.port1.onmessage = e => ok(e.data); sw.postMessage({code: src}, [ch.port2]); }), 6000); } finally { reg.unregister(); } };
+  const [d, s, v] = await Promise.all([atryv(ded, 10000), atryv(shared, 10000), atryv(service, 8000)]);
+  URL.revokeObjectURL(url);
+  const o = {dedicated: d, shared: s, service: v};
+  for (const k in o) if (o[k] && o[k].navigator && typeof o[k].navigator === 'object') { const w = o[k].navigator; o[k].sameAsPage = {userAgent: w.userAgent === navigator.userAgent, platform: w.platform === navigator.platform, languages: String(w.languages) === String(navigator.languages), hardwareConcurrency: w.hardwareConcurrency === navigator.hardwareConcurrency, deviceMemory: w.deviceMemory === navigator.deviceMemory, timezone: o[k].timezone === Intl.DateTimeFormat().resolvedOptions().timeZone}; }
+  return o;
+}
+
+// ---- Media: codecs, hardware decoding, WebRTC codec lists (no connection is made) ----
+async function readMedia() {
+  const o = {}, mc = navigator.mediaCapabilities;
+  const V = [['h264', 'video/mp4; codecs="avc1.640028"', 'video/mp4; codecs="avc1.640033"', 'avc1.640028', 'avc1.640033', 'H264'], ['hevc', 'video/mp4; codecs="hvc1.1.6.L120.B0"', 'video/mp4; codecs="hvc1.1.6.L153.B0"', 'hvc1.1.6.L120.B0', 'hvc1.1.6.L153.B0', 'H265'], ['vp8', 'video/webm; codecs="vp8"', 'video/webm; codecs="vp8"', 'vp8', 'vp8', 'VP8'], ['vp9', 'video/webm; codecs="vp09.00.40.08"', 'video/webm; codecs="vp09.00.51.08"', 'vp09.00.40.08', 'vp09.00.51.08', 'VP9'], ['av1', 'video/mp4; codecs="av01.0.08M.08"', 'video/mp4; codecs="av01.0.12M.08"', 'av01.0.08M.08', 'av01.0.12M.08', 'AV1']];
+  const A = [['aac', 'audio/mp4; codecs="mp4a.40.2"', 'mp4a.40.2'], ['opus', 'audio/webm; codecs="opus"', 'opus'], ['flac', 'audio/flac', 'flac'], ['mp3', 'audio/mpeg', 'mp3']];
+  const cap = r => ({supported: r.supported, smooth: r.smooth, powerEfficient: r.powerEfficient});
+  // Chrome takes only type 'webrtc' for encodingInfo; Safari and Firefox also take 'record'.
+  const recInfo = async q => { if (!mc || !mc.encodingInfo) return 'unsupported'; try { return cap(await mc.encodingInfo({type: 'record', ...q})); } catch (e) { if (e.name === 'TypeError' && /enum|record/.test(e.message)) return 'unsupported: type record'; throw e; } };
+  const jobs = {decoding: [], encoding: [], decodingWebrtc: [], encodingWebrtc: [], videoDecoder: [], videoDecoderHardware: [], videoEncoder: [], audioDecoder: [], audioEncoder: []};
+  for (const [n, ct, ct4, c, c4, rtc] of V) for (const [s, w, h, br] of [['1080p', 1920, 1080, 6e6], ['4k', 3840, 2160, 25e6]]) {
+    const k = n + '_' + s, contentType = s === '4k' ? ct4 : ct, codec = s === '4k' ? c4 : c, video = {contentType, width: w, height: h, bitrate: br, framerate: 30};
+    jobs.decoding.push([k, async () => mc ? cap(await mc.decodingInfo({type: 'file', video})) : 'unsupported']);
+    jobs.encoding.push([k, () => recInfo({video})]);
+    if (s === '1080p') { const rv = {...video, contentType: 'video/' + rtc}; jobs.decodingWebrtc.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'webrtc', video: rv})) : 'unsupported']); jobs.encodingWebrtc.push([n, async () => mc && mc.encodingInfo ? cap(await mc.encodingInfo({type: 'webrtc', video: rv})) : 'unsupported']); jobs.videoDecoderHardware.push([n, async () => typeof VideoDecoder === 'undefined' ? 'unsupported' : (await VideoDecoder.isConfigSupported({codec, codedWidth: w, codedHeight: h, hardwareAcceleration: 'prefer-hardware'})).supported]); }
+    jobs.videoDecoder.push([k, async () => typeof VideoDecoder === 'undefined' ? 'unsupported' : (await VideoDecoder.isConfigSupported({codec, codedWidth: w, codedHeight: h})).supported]);
+    jobs.videoEncoder.push([k, async () => typeof VideoEncoder === 'undefined' ? 'unsupported' : (await VideoEncoder.isConfigSupported({codec, width: w, height: h, bitrate: br, framerate: 30})).supported]);
+  }
+  for (const [n, ct, codec] of A) {
+    const audio = {contentType: ct, channels: '2', bitrate: 128000, samplerate: 48000};
+    jobs.decoding.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'file', audio})) : 'unsupported']);
+    jobs.encoding.push([n, () => recInfo({audio})]);
+    jobs.audioDecoder.push([n, async () => typeof AudioDecoder === 'undefined' ? 'unsupported' : (await AudioDecoder.isConfigSupported({codec, sampleRate: 48000, numberOfChannels: 2})).supported]);
+    jobs.audioEncoder.push([n, async () => typeof AudioEncoder === 'undefined' ? 'unsupported' : (await AudioEncoder.isConfigSupported({codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000})).supported]);
+  }
+  jobs.decodingWebrtc.push(['opus', async () => mc ? cap(await mc.decodingInfo({type: 'webrtc', audio: {contentType: 'audio/opus', channels: '2', bitrate: 64000, samplerate: 48000}})) : 'unsupported']);
+  await Promise.all(Object.entries(jobs).map(async ([g, list]) => { o[g] = Object.fromEntries(await Promise.all(list.map(async ([k, f]) => [k, await atryv(f, 4000)]))); const v = Object.values(o[g]); if (v.length && typeof v[0] === 'string' && v.every(x => x === v[0])) o[g] = v[0]; }));
+  o.mediaRecorder = tryv(() => { if (typeof MediaRecorder === 'undefined') return 'unsupported'; const r = {}; for (const t of ['video/webm', 'video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm;codecs=av1', 'video/webm;codecs=h264', 'video/webm;codecs=vp8,opus', 'video/mp4', 'video/mp4;codecs=avc1', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc3', 'video/mp4;codecs=hvc1', 'video/mp4;codecs=av01', 'video/mp4;codecs=vp9', 'video/x-matroska;codecs=avc1', 'audio/webm', 'audio/webm;codecs=opus', 'audio/webm;codecs=pcm', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4;codecs=opus', 'audio/ogg;codecs=opus', 'audio/wav', 'audio/mpeg']) r[t] = MediaRecorder.isTypeSupported(t); return r; });
+  o.rtc = tryv(() => { if (typeof RTCRtpSender === 'undefined' || !RTCRtpSender.getCapabilities) return 'unsupported'; const f = c => c ? {codecs: c.codecs.map(x => [x.mimeType, x.clockRate, x.channels ?? null, x.sdpFmtpLine ?? null]), headerExtensions: (c.headerExtensions || []).map(h => h.uri)} : null; return {order: 'mimeType,clockRate,channels,sdpFmtpLine', senderAudio: f(RTCRtpSender.getCapabilities('audio')), senderVideo: f(RTCRtpSender.getCapabilities('video')), receiverAudio: f(RTCRtpReceiver.getCapabilities('audio')), receiverVideo: f(RTCRtpReceiver.getCapabilities('video'))}; });
+  return o;
+}
+
+// ---- Screen and viewport ----
+function readScreenViewport() {
+  const o = {screen: {}};
+  for (const k of ['width', 'height', 'availWidth', 'availHeight', 'availLeft', 'availTop', 'left', 'top', 'colorDepth', 'pixelDepth', 'isExtended']) if (k in screen) o.screen[k] = screen[k];
+  o.screen.orientation = screen.orientation ? [screen.orientation.type, screen.orientation.angle] : 'none';
+  o.devicePixelRatio = devicePixelRatio; o.inner = [innerWidth, innerHeight]; o.outer = [outerWidth, outerHeight]; o.screenXY = [screenX, screenY]; o.client = [document.documentElement.clientWidth, document.documentElement.clientHeight];
+  o.visualViewport = window.visualViewport ? Object.fromEntries(['width', 'height', 'offsetLeft', 'offsetTop', 'pageLeft', 'pageTop', 'scale'].map(k => [k, visualViewport[k]])) : 'none';
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;visibility:hidden'; document.body.appendChild(d);
+  try {
+    o.lengths = {}; for (const u of ['100vh', '100svh', '100lvh', '100dvh', '100vw', '100svw', '100lvw', '100dvw', '100vmin', '100vmax', '1in', '1cm', '1pt', '1rem', '1em', '1ex', '1ch', '1cap', '1ic', '1lh', '1rlh']) { d.style.height = ''; d.style.height = u; o.lengths[u] = d.style.height ? d.getBoundingClientRect().height : 'unsupported'; }
+    o.env = {}; for (const e of ['safe-area-inset-top', 'safe-area-inset-right', 'safe-area-inset-bottom', 'safe-area-inset-left', 'safe-area-max-inset-top', 'safe-area-max-inset-bottom', 'keyboard-inset-height', 'titlebar-area-height']) { d.style.marginTop = ''; d.style.marginTop = `env(${e}, -1px)`; o.env[e] = d.style.marginTop ? getComputedStyle(d).marginTop : 'unsupported'; }
+  } finally { d.remove(); }
+  const F = {pointer: ['none', 'coarse', 'fine'], hover: ['none', 'hover'], 'any-pointer': ['none', 'coarse', 'fine'], 'any-hover': ['none', 'hover'], 'color-gamut': ['srgb', 'p3', 'rec2020'], 'dynamic-range': ['standard', 'high'], 'video-dynamic-range': ['standard', 'high'], 'prefers-color-scheme': ['light', 'dark'], 'prefers-reduced-motion': ['no-preference', 'reduce'], 'prefers-contrast': ['no-preference', 'more', 'less', 'custom'], 'forced-colors': ['none', 'active'], 'inverted-colors': ['none', 'inverted'], monochrome: ['0', '1', '2', '4', '8'], 'display-mode': ['browser', 'standalone', 'minimal-ui', 'fullscreen', 'picture-in-picture', 'window-controls-overlay', 'tabbed', 'borderless'], orientation: ['portrait', 'landscape'], update: ['none', 'slow', 'fast'], scripting: ['none', 'initial-only', 'enabled'], 'prefers-reduced-transparency': ['no-preference', 'reduce'], 'prefers-reduced-data': ['no-preference', 'reduce'], 'overflow-block': ['none', 'scroll', 'paged'], 'overflow-inline': ['none', 'scroll'], 'device-posture': ['continuous', 'folded'], color: ['0', '1', '4', '5', '6', '8', '10', '12', '16'], 'color-index': ['0']};
+  o.media = {}; for (const f in F) { const q = F[f].map(v => [v, matchMedia(`(${f}: ${v})`)]); o.media[f] = q.every(([, m]) => m.media === 'not all') ? 'unknown' : q.filter(([, m]) => m.matches).map(([v]) => v).join('|') || '(none)'; }
+  o.media.resolutionDppx = matchMedia(`(resolution: ${devicePixelRatio}dppx)`).matches; o.media.deviceSize = matchMedia(`(device-width: ${screen.width}px) and (device-height: ${screen.height}px)`).matches;
+  return o;
+}
+
+// ---- CSS and text layout ----
+function readCssText() {
+  const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;width:600px;visibility:hidden;font:initial;color:initial'; document.body.appendChild(box);
+  try {
+    const o = {}, d = document.createElement('div'); box.appendChild(d); const cs = () => getComputedStyle(d);
+    o.systemFonts = {}; for (const k of ['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar', '-webkit-control', '-webkit-small-control', '-webkit-mini-control', '-apple-system-body', '-apple-system-headline', '-apple-system-subheadline', '-apple-system-caption1', '-apple-system-caption2', '-apple-system-footnote', '-apple-system-short-body', '-apple-system-short-headline', '-apple-system-short-subheadline', '-apple-system-short-caption1', '-apple-system-short-footnote', '-apple-system-tall-body', '-apple-system-title0', '-apple-system-title1', '-apple-system-title2', '-apple-system-title3', '-apple-system-title4']) { d.style.font = ''; d.style.font = k; o.systemFonts[k] = d.style.font ? [cs().fontFamily, cs().fontSize, cs().fontWeight, cs().fontStyle, cs().lineHeight].join(' | ') : 'unsupported'; }
+    d.style.font = ''; o.defaults = {}; for (const f of ['', 'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'math', 'emoji', 'fangsong', 'ui-monospace', 'ui-rounded', 'ui-serif', 'ui-sans-serif']) { d.style.fontFamily = f; o.defaults[f || 'initial'] = cs().fontSize + ' | ' + cs().fontFamily; }
+    d.style.fontFamily = ''; o.sizeKeywords = {}; for (const k of ['xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger']) { d.style.fontSize = k; o.sizeKeywords[k] = cs().fontSize; } d.style.fontSize = ''; o.lineHeightNormal = cs().lineHeight;
+    o.systemColors = {}; for (const c of ['Canvas', 'CanvasText', 'LinkText', 'VisitedText', 'ActiveText', 'ButtonFace', 'ButtonText', 'ButtonBorder', 'Field', 'FieldText', 'Highlight', 'HighlightText', 'SelectedItem', 'SelectedItemText', 'GrayText', 'Mark', 'MarkText', 'AccentColor', 'AccentColorText', 'ActiveBorder', 'ActiveCaption', 'AppWorkspace', 'Background', 'ButtonHighlight', 'ButtonShadow', 'CaptionText', 'InactiveBorder', 'InactiveCaption', 'InactiveCaptionText', 'InfoBackground', 'InfoText', 'Menu', 'MenuText', 'Scrollbar', 'ThreeDDarkShadow', 'ThreeDFace', 'ThreeDHighlight', 'ThreeDLightShadow', 'ThreeDShadow', 'Window', 'WindowFrame', 'WindowText', '-webkit-link', '-webkit-focus-ring-color', '-apple-system-blue', '-apple-system-label']) { d.style.color = ''; d.style.color = c; o.systemColors[c] = d.style.color ? cs().color : 'unsupported'; }
+    d.style.color = ''; const b0 = box.getBoundingClientRect(); const rel = r => [r.x - b0.x, r.y - b0.y, r.width, r.height];
+    o.textRects = {}; for (const [k, s, f] of [['serif', TXT, '16px serif'], ['sans', TXT, '16px sans-serif'], ['mono', 'mmmmmmmmmmlli 0123', '16px monospace'], ['system', TXT, '16px system-ui'], ['emoji', '😀👍🏽🇧🇩👨‍👩‍👧❤️', '20px sans-serif'], ['bengali', 'বাংলা লেখা ক্ষ জ্ঞ', '16px sans-serif'], ['cjk', '漢字かなカナ한글', '16px sans-serif'], ['arabic', 'مرحبا بالعالم', '16px sans-serif'], ['ligatures', 'ﬁ fi ffl AV Wa To', '24px serif'], ['wrap', TXT + ' ' + TXT + ' ' + TXT, '16px sans-serif']]) { const p = document.createElement('div'); p.style.cssText = 'width:300px;font:' + f; const sp = document.createElement('span'); sp.textContent = s; p.appendChild(sp); box.appendChild(p); o.textRects[k] = {rects: [...sp.getClientRects()].map(rel), bound: rel(sp.getBoundingClientRect())}; p.remove(); }
+    o.svgText = tryv(() => { const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), t = document.createElementNS(NS, 'text'); svg.setAttribute('width', '400'); svg.setAttribute('height', '60'); t.setAttribute('x', '2'); t.setAttribute('y', '30'); t.setAttribute('font-size', '20'); t.textContent = 'Cwm fjordbank glyphs 😀 ক'; svg.appendChild(t); box.appendChild(svg); const b = t.getBBox(); const r = {bbox: [b.x, b.y, b.width, b.height], length: t.getComputedTextLength(), chars: t.getNumberOfChars(), sub05: t.getSubStringLength(0, 5)}; svg.remove(); return r; });
+    o.scrollbar = tryv(() => { const s = document.createElement('div'); s.style.cssText = 'width:100px;height:100px;overflow:scroll'; box.appendChild(s); const r = [s.offsetWidth - s.clientWidth, s.offsetHeight - s.clientHeight]; s.remove(); return r; });
+    o.controls = {}; for (const [k, tag, type] of [['text', 'input', 'text'], ['checkbox', 'input', 'checkbox'], ['radio', 'input', 'radio'], ['range', 'input', 'range'], ['number', 'input', 'number'], ['date', 'input', 'date'], ['color', 'input', 'color'], ['file', 'input', 'file'], ['select', 'select'], ['button', 'button'], ['textarea', 'textarea'], ['progress', 'progress'], ['meter', 'meter']]) { const e = document.createElement(tag); if (type) e.type = type; if (tag === 'select') e.add(new Option('Option')); if (tag === 'button') e.textContent = 'Button'; box.appendChild(e); const c = getComputedStyle(e); o.controls[k] = [e.offsetWidth, e.offsetHeight, c.fontFamily + ' ' + c.fontSize, c.borderTopWidth, c.paddingTop]; e.remove(); }
+    return o;
+  } finally { box.remove(); }
+}
+
+// ---- Intl ----
+function readIntl() {
+  const o = {resolved: {}}, I = Intl, D = new Date(Date.UTC(2024, 0, 15, 13, 45, 30, 123));
+  for (const [k, a] of [['DateTimeFormat'], ['NumberFormat'], ['Collator'], ['PluralRules'], ['RelativeTimeFormat'], ['ListFormat'], ['Segmenter'], ['DisplayNames', {type: 'region'}], ['DurationFormat']]) o.resolved[k] = I[k] ? tryv(() => new I[k](undefined, a).resolvedOptions()) : 'unsupported';
+  o.supportedValuesOf = {}; for (const k of ['calendar', 'collation', 'currency', 'numberingSystem', 'timeZone', 'unit']) o.supportedValuesOf[k] = I.supportedValuesOf ? tryv(() => { const l = I.supportedValuesOf(k); return {count: l.length, hash: h32(l.join(','))}; }) : 'unsupported';
+  const s = o.samples = {};
+  for (const [k, f] of [['dtf', () => new I.DateTimeFormat().format(D)], ['dtfFull', () => new I.DateTimeFormat(undefined, {dateStyle: 'full', timeStyle: 'full'}).format(D)], ['dtfUTC', () => new I.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC'}).format(D)], ['number', () => new I.NumberFormat().format(1234567.891)], ['currency', () => new I.NumberFormat(undefined, {style: 'currency', currency: 'USD'}).format(-1234.5)], ['percent', () => new I.NumberFormat(undefined, {style: 'percent'}).format(.256)], ['compact', () => new I.NumberFormat(undefined, {notation: 'compact'}).format(1234567)], ['unit', () => new I.NumberFormat(undefined, {style: 'unit', unit: 'kilometer-per-hour'}).format(88.5)], ['relative', () => new I.RelativeTimeFormat().format(-3, 'day')], ['list', () => new I.ListFormat().format(['a', 'b', 'c'])], ['plural', () => [0, 1, 2, 5].map(n => new I.PluralRules().select(n)).join(',')], ['collatorSort', () => ['a', 'B', 'á', 'b', 'Ä', 'z', 'ß', '1', '_'].sort(new I.Collator().compare).join('')], ['graphemes', () => [...new I.Segmenter().segment('ক্ষ👨‍👩‍👧🇧🇩é')].length], ['dateToString', () => D.toString()], ['toLocaleString', () => D.toLocaleString()], ['toLocaleDateString', () => D.toLocaleDateString()], ['toLocaleTimeString', () => D.toLocaleTimeString()], ['toUTCString', () => D.toUTCString()], ['numberToLocale', () => (1234567.891).toLocaleString()], ['regionName', () => new I.DisplayNames(undefined, {type: 'region'}).of('BD')]]) s[k] = tryv(f);
+  return o;
+}
+
+// ---- APIs and hardware: presence only, nothing is started ----
+const WASM = {simd: [1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11], relaxedSimd: [1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11], threads: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 5, 4, 1, 3, 1, 1, 10, 11, 1, 9, 0, 65, 0, 254, 16, 2, 0, 26, 11], exceptions: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 6, 64, 25, 11, 11], gc: [1, 5, 1, 95, 1, 120, 0], bulkMemory: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 5, 3, 1, 0, 1, 10, 14, 1, 12, 0, 65, 0, 65, 0, 65, 0, 252, 10, 0, 0, 11], tailCall: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 6, 1, 4, 0, 18, 0, 11], memory64: [5, 3, 1, 4, 1], multiMemory: [5, 5, 2, 0, 0, 0, 0], referenceTypes: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 7, 1, 5, 0, 208, 112, 26, 11], signExtensions: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 65, 0, 192, 26, 11], saturatedFloatToInt: [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 12, 1, 10, 0, 67, 0, 0, 0, 0, 252, 0, 26, 11], extendedConst: [5, 3, 1, 0, 1, 11, 9, 1, 0, 65, 1, 65, 2, 106, 11, 0]}; // module bodies after the 8-byte header, as in wasm-feature-detect (from memory)
+async function readApisHardware() {
+  const o = {}, has = (obj, k) => { try { return obj != null && k in obj; } catch { return false; } };
+  // Voices can arrive in parts: wait until the count stays the same for 0.5 s (at most 2 s).
+  const voices = (async () => { if (typeof speechSynthesis === 'undefined') return 'none'; const t = performance.now(); let n = -1, same = 0; while (same < 2 && performance.now() - t < 2000) { const k = speechSynthesis.getVoices().length; same = k && k === n ? same + 1 : 0; n = k; await new Promise(r => setTimeout(r, 250)); } return speechSynthesis.getVoices().map(v => [v.name, v.lang, v.localService, v.default, v.voiceURI === v.name ? '' : v.voiceURI]); })().catch(e => 'ERR ' + e.name + ': ' + e.message);
+  o.window = {}; for (const k of ['Accelerometer', 'Gyroscope', 'Magnetometer', 'AbsoluteOrientationSensor', 'RelativeOrientationSensor', 'LinearAccelerationSensor', 'GravitySensor', 'AmbientLightSensor', 'DeviceMotionEvent', 'DeviceOrientationEvent', 'DeviceOrientationAbsoluteEvent', 'NDEFReader', 'Bluetooth', 'USB', 'HID', 'Serial', 'XRSystem', 'PublicKeyCredential', 'PaymentRequest', 'BatteryManager', 'Gamepad', 'GamepadHapticActuator', 'PressureObserver', 'Profiler', 'ondevicemotion', 'ondeviceorientation', 'onorientationchange']) o.window[k] = has(window, k);
+  o.navigator = {}; for (const k of ['getBattery', 'bluetooth', 'usb', 'hid', 'serial', 'xr', 'keyboard', 'wakeLock', 'share', 'canShare', 'contacts', 'virtualKeyboard', 'windowControlsOverlay', 'getInstalledRelatedApps', 'getGamepads', 'vibrate', 'devicePosture', 'ink', 'presentation', 'mediaSession', 'locks', 'storageBuckets', 'login', 'credentials', 'userActivation', 'scheduling', 'setAppBadge', 'clearAppBadge', 'serviceWorker', 'gpu', 'ml']) o.navigator[k] = has(navigator, k);
+  o.motionRequestPermission = tryv(() => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function');
+  o.gamepads = tryv(() => navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 'none');
+  o.storage = await atryv(async () => { const e = await navigator.storage.estimate(); return {quota: e.quota, usage: e.usage}; }, 3000);
+  o.storagePersisted = await atryv(() => navigator.storage.persisted(), 2000);
+  o.clientCapabilities = await atryv(async () => typeof PublicKeyCredential === 'undefined' ? 'none' : PublicKeyCredential.getClientCapabilities ? await PublicKeyCredential.getClientCapabilities() : 'unsupported', 3000);
+  o.uvpaa = await atryv(async () => typeof PublicKeyCredential === 'undefined' ? 'none' : await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(), 3000);
+  o.conditionalMediation = await atryv(async () => typeof PublicKeyCredential === 'undefined' || !PublicKeyCredential.isConditionalMediationAvailable ? 'unsupported' : await PublicKeyCredential.isConditionalMediationAvailable(), 3000);
+  o.wasm = tryv(() => { if (typeof WebAssembly === 'undefined') return 'none'; const r = {}; for (const k in WASM) r[k] = tryv(() => WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, ...WASM[k]]))); r.jspi = typeof WebAssembly.Suspending; r.jsStringBuiltins = tryv(() => WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), {builtins: ['js-string']})); r.sharedArrayBuffer = typeof SharedArrayBuffer; r.crossOriginIsolated = window.crossOriginIsolated; return r; });
+  const v = await voices; o.voices = Array.isArray(v) ? {count: v.length, order: 'name,lang,localService,default,voiceURI', list: v} : v;
+  return o;
+}
+
+// ---- WebGL: a reference scene read back ----
+function readGLScene(kind) {
+  const c = cnv(64, 64), gl = c.getContext(kind, {preserveDrawingBuffer: true}); if (!gl) return 'none';
+  const mk = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); return h; };
+  const vs = mk(gl.VERTEX_SHADER, 'attribute vec2 p;attribute vec3 col;varying vec3 vc;varying vec2 uv;void main(){vc=col;uv=p*.5+.5;gl_Position=vec4(p,0,1);}');
+  const fs = mk(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vc;varying vec2 uv;uniform sampler2D tx;void main(){vec4 t=texture2D(tx,uv*3.0);gl_FragColor=vec4(mix(vc,t.rgb,.35)*(.6+.4*uv.y),1.0);}');
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); gl.useProgram(pr);
+  const o = {compiled: [gl.getShaderParameter(vs, gl.COMPILE_STATUS), gl.getShaderParameter(fs, gl.COMPILE_STATUS)], linked: gl.getProgramParameter(pr, gl.LINK_STATUS)};
+  const v = new Float32Array([-1, -1, 1, 0, 0, 1, -1, 0, 1, 0, -.2, .9, 0, 0, 1, -.9, .2, 1, 1, 0, .8, .7, 0, 1, 1, .1, -.95, 1, .5, 0, .3, -.3, .2, .9, .4, .95, .95, .9, .2, .6, 0, .1, .5, .5, .5]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+  const lp = gl.getAttribLocation(pr, 'p'), lc = gl.getAttribLocation(pr, 'col'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 3, gl.FLOAT, false, 20, 8);
+  const tex = new Uint8Array(64); for (let i = 0; i < 16; i++) tex.set((i + (i >> 2)) % 2 ? [250, 240, 30, 255] : [20, 60, 200, 255], i * 4);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.clearColor(.1, .1, .15, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 9);
+  const a = new Uint8Array(64 * 64 * 4), b = new Uint8Array(64 * 64 * 4); gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, b);
+  o.hash = h32(a); o.readBack = pxDiff(a, b); o.png = c.toDataURL(); o.error = gl.getError(); o.attributes = gl.getContextAttributes();
+  const d = gl.getExtension('WEBGL_debug_shaders'); o.translated = d ? (d.getTranslatedShaderSource(fs) || '').slice(0, 2000) : 'no WEBGL_debug_shaders';
+  const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
+  return o;
+}
+
+// ---- What kind of device this is, by browser identity and GPU ----
+function kindOf(card) {
+  const ua = navigator.userAgent, mt = navigator.maxTouchPoints || 0, uad = navigator.userAgentData, g = String(card || '');
+  const iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && mt > 1);
+  const uaKind = /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua)) || (uad && uad.mobile) ? 'phone' : iPad || /Android|Tablet/.test(ua) ? 'tablet' : 'desktop';
+  const gpuKind = /SwiftShader|llvmpipe|softpipe|lavapipe|Basic Render|VMware|VirtualBox|SVGA3D|Mesa OffScreen|virgl|Parallels|QEMU|Hyper-V|Apple Paravirtual/i.test(g) ? 'software'
+    : /Android Emulator|emulator|goldfish|ranchu|gfxstream/i.test(g) ? 'emulator'
+    : /Direct3D|D3D1\d|NVIDIA|GeForce|Quadro|RTX|GTX|Radeon|AMD|ATI Technologies|Intel|Iris|UHD Graphics|HD Graphics|Apple M\d/i.test(g) ? 'desktop'
+    : /Apple GPU/i.test(g) ? 'apple'
+    : /Adreno|Mali|PowerVR|Xclipse|Immortalis|Maleoon|Tegra|Vivante|VideoCore|IMG /i.test(g) ? 'mobile' : g && g !== '?' ? 'unknown' : 'none';
+  let kind = uaKind;
+  if (gpuKind === 'software' || gpuKind === 'emulator' || (uaKind !== 'desktop' && gpuKind === 'desktop')) kind = 'emulator-or-vm';
+  else if (uaKind === 'desktop' && gpuKind === 'mobile' && mt > 0 && !/CrOS/.test(ua)) kind = Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+  return {kind, uaKind, gpuKind, gpu: g};
+}
+
+(async () => {
+  await step(5, 'Reading graphics…');
+  safe('gl1', () => readGL('webgl')); await step(15, 'Reading graphics…'); safe('gl2', () => readGL('webgl2'));
+  await step(25, 'Reading WebGPU…'); await asafe('gpu', readGPU);
+  const u = k => (R.gl1.params || {})[k] || '?'; const card = u('0x9246');
+  row('Graphics', u('0x9245') + ' / ' + card);
+  safe('deviceKindWhy', () => kindOf(card)); R.deviceKind = R.deviceKindWhy.kind || 'unknown';
+  if (R.deviceKind === 'emulator-or-vm') row('!', R.deviceKindWhy.gpuKind === 'software' ? 'Software or virtual-machine graphics, not a real GPU: this is not a real device' : 'This does not look like a real phone (emulator or computer graphics)', true);
+  row('Kind', R.deviceKind);
+  R.timings = {}; const timed = async (k, f, ms) => { const t = performance.now(); await asafe(k, async () => f(), ms); R.timings[k] = Math.round(performance.now() - t); };
+  await step(40, 'Reading audio…'); await asafe('audioNumbers', readAudio);
+  if (R.audioNumbers.fpjs) row('Audio', String(R.audioNumbers.fpjs[5000]));
+  // These wait on other threads or on the browser; they run while the rest is read.
+  const bg = [timed('workers', readWorkers, 12000), timed('mediaCodecs', readMedia, 10000), timed('apisAndHardware', readApisHardware, 9000)];
+  await step(60, 'Reading browser details…');
+  safe('ua', () => navigator.userAgent); safe('appVersion', () => navigator.appVersion); safe('platform', () => navigator.platform);
+  safe('vendor', () => navigator.vendor); safe('vendorSub', () => navigator.vendorSub); safe('productSub', () => navigator.productSub);
+  safe('languages', () => navigator.languages.join(',')); safe('hwc', () => navigator.hardwareConcurrency); safe('deviceMemory', () => navigator.deviceMemory);
+  safe('maxTouchPoints', () => navigator.maxTouchPoints); safe('webdriver', () => navigator.webdriver); safe('pdfViewerEnabled', () => navigator.pdfViewerEnabled);
+  safe('cookieEnabled', () => navigator.cookieEnabled); safe('doNotTrack', () => String(navigator.doNotTrack)); safe('globalPrivacyControl', () => String(navigator.globalPrivacyControl));
+  safe('plugins', () => [...navigator.plugins].map(p => p.name).join('|')); safe('mimeTypes', () => [...navigator.mimeTypes].map(m => m.type).join('|'));
+  safe('userAgentData', () => navigator.userAgentData ? JSON.stringify(navigator.userAgentData) : 'none');
+  await asafe('uaHigh', async () => navigator.userAgentData ? JSON.stringify(await navigator.userAgentData.getHighEntropyValues(['architecture','bitness','model','platformVersion','fullVersionList','formFactors','wow64'])) : 'none');
+  safe('connection', () => navigator.connection ? JSON.stringify({t: navigator.connection.type, e: navigator.connection.effectiveType, d: navigator.connection.downlink, r: navigator.connection.rtt, s: navigator.connection.saveData, dm: navigator.connection.downlinkMax}) : 'none');
+  safe('screen', () => `${screen.width}x${screen.height} avail ${screen.availWidth}x${screen.availHeight} depth ${screen.colorDepth}/${screen.pixelDepth}`);
+  safe('window', () => `inner ${innerWidth}x${innerHeight} outer ${outerWidth}x${outerHeight} dpr ${devicePixelRatio} screenXY ${screenX},${screenY}`);
+  safe('visualViewport', () => visualViewport ? `${visualViewport.width}x${visualViewport.height} scale ${visualViewport.scale}` : 'none');
+  safe('orientation', () => screen.orientation ? screen.orientation.type + ' ' + screen.orientation.angle : 'none'); safe('window.orientation', () => String(window.orientation));
+  safe('timezone', () => Intl.DateTimeFormat().resolvedOptions().timeZone); safe('intlLocale', () => Intl.DateTimeFormat().resolvedOptions().locale);
+  safe('tzOffset', () => new Date().getTimezoneOffset()); safe('dateString', () => new Date(0).toString());
+  // engine tells
+  safe('toFixedMsg', () => { try { (-1).toFixed(-1) } catch (e) { return e.message } });
+  safe('nullPropMsg', () => { try { null.x } catch (e) { return e.message } });
+  safe('undefFnMsg', () => { try { undefined_fn_xyz() } catch (e) { return e.message } });
+  safe('nativeToString', () => JSON.stringify(String([].constructor)));
+  safe('evalToStringLength', () => eval.toString().length);
+  safe('errorStackLine', () => (new Error('x').stack || '').split('\n').slice(0, 2).join(' || '));
+  safe('captureStackTrace', () => typeof Error.captureStackTrace); safe('stackTraceLimit', () => String(Error.stackTraceLimit));
+  safe('mathTan', () => Math.tan(-1e300)); safe('mathAcosh', () => Math.acosh(1e308)); safe('mathExpm1', () => Math.expm1(1)); safe('mathSinh', () => Math.sinh(1));
+  safe('intlListFormat', () => typeof Intl.ListFormat); safe('intlDurationFormat', () => typeof Intl.DurationFormat);
+  safe('arrayProtoKeys', () => Object.getOwnPropertyNames(Array.prototype).sort().join(','));
+  safe('objectKeys', () => Object.getOwnPropertyNames(Object).sort().join(','));
+  safe('promiseKeys', () => Object.getOwnPropertyNames(Promise).sort().join(','));
+  // window.chrome and browser objects
+  safe('windowChrome', () => typeof window.chrome); safe('chromeKeys', () => window.chrome ? Object.keys(window.chrome).join(',') : '');
+  safe('safariObj', () => typeof window.safari); safe('webkitObj', () => typeof window.webkit); safe('ApplePaySession', () => typeof window.ApplePaySession);
+  safe('__gCrWeb', () => typeof window.__gCrWeb); safe('__crWeb', () => typeof window.__crWeb);
+  // global and navigator surface
+  safe('globals', () => Object.getOwnPropertyNames(window).filter(k => !/^\d+$/.test(k)).sort().join(','));
+  safe('navigatorProps', () => { const s = new Set(); for (let o = Navigator.prototype; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) Object.getOwnPropertyNames(o).forEach(k => s.add(k)); return [...s].sort().join(','); });
+  safe('documentProps', () => Object.getOwnPropertyNames(Document.prototype).sort().join(','));
+  safe('elementProps', () => Object.getOwnPropertyNames(Element.prototype).sort().join(','));
+  safe('htmlElementProps', () => Object.getOwnPropertyNames(HTMLElement.prototype).sort().join(','));
+  safe('cssProps', () => { const s = getComputedStyle(document.documentElement); const a = []; for (let i = 0; i < s.length; i++) a.push(s[i]); return a.sort().join(','); });
+  // permissions
+  const permNames = ['geolocation','notifications','push','midi','camera','microphone','background-sync','persistent-storage','accelerometer','gyroscope','magnetometer','clipboard-read','clipboard-write','screen-wake-lock','storage-access','local-fonts','window-management','idle-detection','periodic-background-sync','payment-handler','display-capture','nfc','top-level-storage-access','captured-surface-control','speaker-selection','keyboard-lock','pointer-lock'];
+  R.permissions = {};
+  for (const n of permNames) { try { R.permissions[n] = (await navigator.permissions.query(n === 'push' ? {name: n, userVisibleOnly: true} : {name: n})).state; } catch (e) { R.permissions[n] = 'ERR ' + e.name; } }
+  safe('Notification', () => typeof Notification === 'undefined' ? 'undefined' : Notification.permission);
+  // media
+  await asafe('mediaDevices', async () => (await navigator.mediaDevices.enumerateDevices()).map(d => d.kind + ':' + (d.deviceId ? 'id' : '') + ':' + d.label).join(' '));
+  safe('speechVoices', () => typeof speechSynthesis === 'undefined' ? 'none' : speechSynthesis.getVoices().length);
+  await asafe('speechVoicesLate', () => new Promise(r => { if (typeof speechSynthesis === 'undefined') return r('none'); const v = speechSynthesis.getVoices(); if (v.length) return r(v.length + ' ' + v.slice(0, 6).map(x => x.name + '/' + x.lang + (x.default ? '*' : '')).join('|')); speechSynthesis.onvoiceschanged = () => { const v2 = speechSynthesis.getVoices(); r(v2.length + ' ' + v2.slice(0, 6).map(x => x.name + '/' + x.lang + (x.default ? '*' : '')).join('|')); }; setTimeout(() => r('timeout ' + speechSynthesis.getVoices().length), 3000); }));
+  const v = document.createElement('video'), a = document.createElement('audio');
+  R.canPlay = {}; for (const t of ['video/mp4; codecs="avc1.42E01E"','video/mp4; codecs="hvc1.1.6.L93.B0"','video/webm; codecs="vp8"','video/webm; codecs="vp9"','video/mp4; codecs="av01.0.05M.08"','video/ogg; codecs="theora"','application/vnd.apple.mpegurl','audio/mpeg','audio/ogg; codecs="vorbis"','audio/ogg; codecs="opus"','audio/webm; codecs="opus"','audio/x-m4a','audio/aac','audio/flac','audio/wav','audio/x-caf']) R.canPlay[t] = (t.startsWith('audio') ? a : v).canPlayType(t);
+  safe('MediaSource', () => typeof MediaSource + '/' + typeof ManagedMediaSource);
+  await asafe('drm', async () => { const out = {}; for (const k of ['com.widevine.alpha','com.apple.fps','com.apple.fps.1_0','org.w3.clearkey']) { try { await navigator.requestMediaKeySystemAccess(k, [{initDataTypes: ['cenc'], videoCapabilities: [{contentType: 'video/mp4; codecs="avc1.42E01E"'}]}]); out[k] = 'yes'; } catch (e) { out[k] = 'no'; } } return out; });
+  // audio
+  await asafe('audio', async () => { const C = window.AudioContext || window.webkitAudioContext; const c = new C(); const o = { sampleRate: c.sampleRate, baseLatency: c.baseLatency, outputLatency: c.outputLatency, maxChannels: c.destination.maxChannelCount, state: c.state }; c.close && c.close(); return JSON.stringify(o); });
+  // webgl
+  safe('webgl', () => { const gl = document.createElement('canvas').getContext('webgl'); if (!gl) return 'none'; const e = gl.getExtension('WEBGL_debug_renderer_info'); return { vendor: gl.getParameter(gl.VENDOR), renderer: gl.getParameter(gl.RENDERER), version: gl.getParameter(gl.VERSION), sl: gl.getParameter(gl.SHADING_LANGUAGE_VERSION), uvendor: e && gl.getParameter(e.UNMASKED_VENDOR_WEBGL), urenderer: e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL), maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE), maxVp: String(gl.getParameter(gl.MAX_VIEWPORT_DIMS)), maxRb: gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), aliased: String(gl.getParameter(gl.ALIASED_LINE_WIDTH_RANGE)), pointSize: String(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)), maxVaryings: gl.getParameter(gl.MAX_VARYING_VECTORS), maxVUnif: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS), maxFUnif: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), precisionHigh: JSON.stringify(gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)), ext: gl.getSupportedExtensions().sort().join(',') }; });
+  safe('webgl2', () => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'none'; return { version: gl.getParameter(gl.VERSION), max3d: gl.getParameter(gl.MAX_3D_TEXTURE_SIZE), maxSamples: gl.getParameter(gl.MAX_SAMPLES), ext: gl.getSupportedExtensions().sort().join(',') }; });
+  await asafe('webgpu', async () => { if (!navigator.gpu) return 'none'; const ad = await navigator.gpu.requestAdapter(); if (!ad) return 'no adapter'; const i = ad.info || {}; return JSON.stringify({ vendor: i.vendor, arch: i.architecture, device: i.device, desc: i.description, features: [...ad.features].sort().join(',') }); });
+  // fonts by width
+  safe('fonts', () => { const base = ['monospace','sans-serif','serif']; const list = ['Arial','Helvetica','Helvetica Neue','Times New Roman','Courier New','Georgia','Verdana','Menlo','Monaco','Courier','Avenir','Avenir Next','Futura','Gill Sans','Optima','Palatino','Baskerville','Didot','American Typewriter','Marker Felt','Noteworthy','Chalkboard SE','Snell Roundhand','Zapfino','Copperplate','Papyrus','Hoefler Text','Trebuchet MS','Apple Color Emoji','Apple SD Gothic Neo','PingFang SC','Hiragino Sans','Kohinoor Bangla','Bangla Sangam MN','Roboto','Noto Sans','Noto Serif','Droid Sans','Droid Sans Mono','Cutive Mono','Coming Soon','Dancing Script','Carrois Gothic SC','Noto Color Emoji','Noto Sans Bengali','SamsungOne','Samsung Sans','Segoe UI','Calibri','Tahoma','Consolas','Ubuntu','DejaVu Sans','Liberation Sans','SF Pro','SF Pro Text','.SF NS','system-ui','-apple-system','ui-monospace','ui-serif','ui-rounded']; const sp = document.createElement('span'); sp.style.cssText = 'position:absolute;font-size:48px;left:-9999px'; sp.textContent = 'mmmmmmmmmmlliWW@#ক১'; document.body.appendChild(sp); const bw = {}; for (const b of base) { sp.style.fontFamily = b; bw[b] = sp.offsetWidth + 'x' + sp.offsetHeight; } const found = []; for (const f of list) { for (const b of base) { sp.style.fontFamily = `"${f}",${b}`; if (sp.offsetWidth + 'x' + sp.offsetHeight !== bw[b]) { found.push(f); break; } } } sp.remove(); return found.join(','); });
+  safe('fontWidths', () => { const sp = document.createElement('span'); sp.style.cssText = 'position:absolute;font-size:16px'; sp.textContent = 'mmmmmmmmmmlli'; document.body.appendChild(sp); const o = {}; for (const f of ['serif','sans-serif','monospace','system-ui','-apple-system','cursive','fantasy']) { sp.style.fontFamily = f; o[f] = sp.getBoundingClientRect().width; } sp.style.fontFamily = ''; o.default = sp.getBoundingClientRect().width; sp.remove(); return JSON.stringify(o); });
+  safe('emojiRect', () => { const sp = document.createElement('span'); sp.style.cssText = 'position:absolute;font-size:32px'; sp.textContent = '😀👍🏽🇧🇩'; document.body.appendChild(sp); const r = sp.getBoundingClientRect(); sp.remove(); return r.width + 'x' + r.height; });
+  // css media
+  R.media = {}; for (const q of ['(pointer: coarse)','(pointer: fine)','(any-pointer: fine)','(hover: hover)','(any-hover: hover)','(color-gamut: p3)','(color-gamut: rec2020)','(dynamic-range: high)','(video-dynamic-range: high)','(prefers-color-scheme: dark)','(prefers-reduced-motion: reduce)','(prefers-contrast: more)','(prefers-reduced-transparency: reduce)','(inverted-colors: inverted)','(forced-colors: active)','(display-mode: browser)','(display-mode: standalone)','(orientation: portrait)','(scripting: enabled)','(update: fast)','(-webkit-min-device-pixel-ratio: 3)','(monochrome)','(overflow-block: scroll)']) R.media[q] = matchMedia(q).matches;
+  R.cssSupports = {}; for (const s of ['-webkit-touch-callout: none','-webkit-text-size-adjust: none','text-wrap: balance','field-sizing: content','anchor-name: --a','view-transition-name: a','-webkit-backdrop-filter: blur(1px)','backdrop-filter: blur(1px)','zoom: 1','scrollbar-gutter: stable','-webkit-app-region: drag','font-size-adjust: from-font','text-autospace: normal','interpolate-size: allow-keywords','reading-flow: normal','hanging-punctuation: first','-apple-pay-button-style: black','corner-shape: round','sizing: auto']) R.cssSupports[s] = CSS.supports(s);
+  // misc api
+  safe('apis', () => { const n = {}; for (const k of ['requestIdleCallback','showOpenFilePicker','showSaveFilePicker','showDirectoryPicker','queryLocalFonts','getScreenDetails','documentPictureInPicture','launchQueue','scheduler','IdleDetector','EyeDropper','BarcodeDetector','FaceDetector','TextDetector','ContactsManager','NDEFReader','PaymentRequest','PushManager','SharedWorker','BroadcastChannel','CompressionStream','OffscreenCanvas','WebTransport','HID','Serial','USB','Bluetooth','XRSystem','GPU','Sanitizer','CookieStore','CloseWatcher','NavigateEvent','Navigation','ViewTransition','TrustedTypePolicy','PerformanceLongTaskTiming','LayoutShift','LargestContentfulPaint','PerformanceEventTiming','webkitSpeechRecognition','SpeechRecognition','SpeechSynthesisUtterance','MediaRecorder','ImageCapture','webkitRequestFileSystem','webkitResolveLocalFileSystemURL','WebKitMediaKeys','WebKitCSSMatrix','webkitURL','GestureEvent','TouchEvent','DeviceMotionEvent','DeviceOrientationEvent','ApplePayError','MediaSession','RTCPeerConnection','webkitRTCPeerConnection','ReportingObserver','Atomics','SharedArrayBuffer','WebAssembly','structuredClone','reportError','crossOriginIsolated','originAgentCluster','fence','sharedStorage','attributionReporting','Fence','InterestGroupScriptRunnerGlobalScope','BatteryManager','NetworkInformation','Keyboard','WakeLock','LockManager','StorageManager','StorageBucketManager','Presentation','Ink','VirtualKeyboard','WindowControlsOverlay','ProtectedAudience','Summarizer','Translator','LanguageDetector','LanguageModel']) n[k] = (k in window); return JSON.stringify(n); });
+  safe('navApis', () => { const n = {}; for (const k of ['getBattery','share','canShare','vibrate','wakeLock','locks','storage','storageBuckets','mediaSession','clipboard','credentials','keyboard','virtualKeyboard','ink','hid','serial','usb','bluetooth','xr','gpu','userActivation','scheduling','getGamepads','registerProtocolHandler','setAppBadge','getInstalledRelatedApps','contacts','login','managed','deprecatedRunAdAuctionEnforcesKAnonymity','joinAdInterestGroup','runAdAuction','windowControlsOverlay','presentation','devicePosture','protectedAudience','standalone','javaEnabled','webkitTemporaryStorage','webkitPersistentStorage','cookieDeprecationLabel']) n[k] = (k in navigator); return JSON.stringify(n); });
+  safe('standalone', () => String(navigator.standalone)); safe('historyLength', () => history.length);
+  safe('performanceMemory', () => typeof performance.memory); safe('timerResolution', () => { let a = performance.now(), b, m = 1; for (let i = 0; i < 1000; i++) { b = performance.now(); if (b !== a) { m = Math.min(m, b - a); a = b; } } return m; });
+  await asafe('storageEstimate', async () => { const e = await navigator.storage.estimate(); return Math.round(e.quota / 1048576) + 'MB'; });
+  safe('indexedDB', () => typeof indexedDB); safe('openDatabase', () => typeof window.openDatabase);
+  safe('touch', () => 'ontouchstart' in window); safe('onGesture', () => 'ongesturestart' in window);
+  safe('canvasHashSimple', () => { const c = document.createElement('canvas'); c.width = 240; c.height = 60; const x = c.getContext('2d'); x.textBaseline = 'top'; x.font = '14px Arial'; x.fillStyle = '#f60'; x.fillRect(100, 1, 62, 20); x.fillStyle = '#069'; x.fillText('Cwm fjordbank 😃 ক', 2, 15); const s = c.toDataURL(); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; });
+  safe('canvasFormats', () => { const c = document.createElement('canvas'); return ['image/webp','image/avif','image/jpeg'].map(t => t + '=' + c.toDataURL(t).slice(5, 15)).join(' '); });
+  safe('secureContext', () => isSecureContext);
+  safe('cssColorSystem', () => { const d = document.createElement('div'); document.body.appendChild(d); const o = {}; for (const c of ['Canvas','CanvasText','LinkText','AccentColor','Highlight','ButtonFace','Field','-apple-system-blue','-webkit-link']) { d.style.color = ''; d.style.color = c; o[c] = d.style.color ? getComputedStyle(d).color : 'unsupported'; } d.remove(); return JSON.stringify(o); });
+
+  await asafe('uvpaa', async () => await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  safe('supportedConstraints', () => Object.keys(navigator.mediaDevices.getSupportedConstraints()).join(','));
+  safe('textPicture', () => { const c = document.createElement('canvas'); c.width = 260; c.height = 70; const x = c.getContext('2d'); x.font = '16px sans-serif'; x.fillText('Cwm fjordbank 0123 ক😀', 4, 24); x.font = '16px serif'; x.fillText('Cwm fjordbank glyphs', 4, 54); return c.toDataURL(); });
+  safe('measure', () => { const x = document.createElement('canvas').getContext('2d'), o = {}; for (const f of ['sans-serif', 'serif', 'monospace', 'system-ui', 'cursive', 'fantasy', 'Roboto', 'Arial', 'Nope Font']) { x.font = `20px ${f === 'Nope Font' ? '"Nope Font"' : f}`; const m = x.measureText('Hello Wbgq'); o[f] = [m.width, m.fontBoundingBoxAscent, m.fontBoundingBoxDescent]; } return o; });
+  await step(70, 'Drawing pictures…'); await timed('canvas2d', readCanvas2d);
+  await step(76, 'Reading fonts…'); await timed('fontsByWidth', readFonts); await timed('fontsCheck', readFontsCheck);
+  await step(80, 'Reading screen and text…'); await timed('screenViewport', readScreenViewport); await timed('cssAndText', readCssText); await timed('intl', readIntl);
+  await step(84, 'Drawing 3D pictures…'); await timed('webglExtra', async () => ({webgl1: tryv(() => readGLScene('webgl')), webgl2: tryv(() => readGLScene('webgl2'))}));
+  await step(88, 'Reading workers and media…'); await Promise.all(bg);
+  // The worker's OffscreenCanvas text picture, compared with the page's own.
+  if (R.canvas2d && typeof R.canvas2d === 'object') R.canvas2d.offscreenWorker = tryv(() => { const w = R.workers && R.workers.dedicated, f = w && w.fpjsText; if (!f || !f.pixels) return f || 'no worker result'; return {hash: f.hash, diffFromMain: pxDiff(f.pixels, R.canvas2d._mainText), png: 'see workers.dedicated.fpjsText.png'}; });
+  for (const k of ['dedicated', 'shared', 'service']) { const f = R.workers && R.workers[k] && R.workers[k].fpjsText; if (f && f.pixels) delete f.pixels; }
+  if (R.canvas2d && R.canvas2d._mainText) delete R.canvas2d._mainText;
+  if (R.canvas2d && R.canvas2d.fpjsText && R.canvas2d.fpjsText.hash) row('Canvas', `${R.canvas2d.fpjsText.hash}, differs twice ${R.canvas2d.fpjsText.twice}, on read ${R.canvas2d.fpjsText.readBack}`);
+  if (R.fontsByWidth && R.fontsByWidth.present) row('Fonts', `${R.fontsByWidth.present.length} of ${R.fontsByWidth.tested} found`);
+  if (R.workers && typeof R.workers === 'object') row('Workers', ['dedicated', 'shared', 'service'].map(k => { const w = R.workers[k]; if (!w || !w.navigator) return k + ' no'; const d = Object.keys(w.sameAsPage || {}).filter(x => !w.sameAsPage[x]); return k + (d.length ? ' DIFFERS (' + d.join(', ') + ')' : ' same'); }).join('; '));
+  if (R.apisAndHardware && R.apisAndHardware.voices) row('Voices', String(R.apisAndHardware.voices.count ?? R.apisAndHardware.voices));
+  const errs = Object.keys(R).filter(k => typeof R[k] === 'string' && R[k].startsWith('ERR')); if (errs.length) row('Failed', errs.join(', '));
+  const m = /Android [\d.]+; ([^;)]+)/.exec(navigator.userAgent); let model = R.deviceKind === 'desktop' ? 'desktop-' + navigator.platform : R.deviceKind;
+  try { model = JSON.parse(R.uaHigh).model || (m && m[1]) || model; } catch { if (/iPhone/.test(navigator.userAgent)) model = `iPhone-${screen.width}x${screen.height}`; }
+  row('Device', model + ', ' + R.screen); row('Browser', R.uaHigh === 'none' ? navigator.userAgent : navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || '?');
+  R.model = model; R.when = new Date().toISOString(); R.seconds = Math.round((performance.now() - T0) / 100) / 10;
+  const tag = new URLSearchParams(location.search).get('tag') || `${R.deviceKind}-${model}-${Date.now().toString(36)}`.replace(/[^\w.-]/g, '_'); R.tag = tag;
+  await step(92, 'Sending…');
+  // With ?k=<key> in the link the result goes to our Worker; on localhost to server.py. Nothing else is ever sent.
+  const key = new URLSearchParams(location.search).get('k'); let sent = false;
+  if (key) try { const r = await limit(fetch('https://arn-device-check.arn1.workers.dev/r?k=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 30000); sent = r.ok; } catch {}
+  else if (/^(localhost|127\.0\.0\.1|\[::1\]|10\.0\.2\.2)$/.test(location.hostname)) try { const r = await limit(fetch('/r?tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 8000); sent = r.status === 204; } catch {}
+  // The same result as text, for a place without our server (no raw audio).
+  let text = JSON.stringify(R);
+  try { const z = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let s = ''; for (const x of new Uint8Array(z)) s += String.fromCharCode(x); text = 'ARNP1:' + btoa(s) + ':END'; } catch {}
+  $('txt').value = text; $('end').hidden = sent;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { $('txt').select(); document.execCommand('copy'); } $('copy').textContent = 'Copied ✓'; };
+  $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'})); a.download = tag + '.txt'; a.click(); };
+  await step(100, sent ? `Done ✓ Result sent (${R.seconds} s). You can close this page.` : 'Done ✓ Now press "Copy result"'); document.title = sent ? 'SENT ' + tag : 'DONE ' + tag;
+})();
+</script></body></html>
