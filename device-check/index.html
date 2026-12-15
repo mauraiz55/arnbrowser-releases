@@ -318,7 +318,7 @@ async function ready() {
     }
   }
   // Keep the address without the headers, so the next device or a reload takes the path above.
-  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  try { history.replaceState(null, '', location.pathname + location.search); if (NAV) sessionStorage.removeItem('arn-go'); } catch {}
   if (IN_APP) {
     $('intro').textContent = 'This is an app\'s built-in browser. Open the link in Chrome (Android, computer) or Safari (iPhone).';
     $('st').textContent = 'Not started'; $('bar').hidden = true; return false;
@@ -446,7 +446,7 @@ async function ready() {
   row('Device', model + ', ' + R.screen); row('Browser', R.uaHigh === 'none' ? navigator.userAgent : navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || '?');
   R.model = model; R.when = new Date().toISOString(); R.seconds = Math.round((performance.now() - T0) / 100) / 10;
   // The device names the result by itself; a tag in the link is only added to that name.
-  const tag = `${R.deviceKind}-${model}${TAG ? '-' + TAG : ''}-${Date.now().toString(36)}`.replace(/[^\w.-]/g, '_').slice(0, 40); R.tag = tag;
+  const tag = `${String(model).startsWith(R.deviceKind + '-') ? '' : R.deviceKind + '-'}${model}${TAG ? '-' + TAG : ''}-${Date.now().toString(36)}`.replace(/[^\w.-]/g, '_').slice(0, 40); R.tag = tag;
   R.headersFromLink = !!NAV; R.inAppBrowser = IN_APP;
   await step(92, 'Sending…');
   // With ?k=<key> in the link the result goes to our Worker; on localhost to server.py. Nothing else is ever sent.
