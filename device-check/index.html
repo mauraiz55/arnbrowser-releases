@@ -509,7 +509,8 @@ async function ready() {
   if (R.apisAndHardware && R.apisAndHardware.voices) row('Voices', String(R.apisAndHardware.voices.count ?? R.apisAndHardware.voices));
   const errs = Object.keys(R).filter(k => typeof R[k] === 'string' && R[k].startsWith('ERR')); if (errs.length) row('Failed', errs.join(', '));
   const m = /Android [\d.]+; ([^;)]+)/.exec(navigator.userAgent); let model = R.deviceKind === 'desktop' ? 'desktop-' + navigator.platform : R.deviceKind;
-  try { model = JSON.parse(R.uaHigh).model || (m && m[1]) || model; } catch { if (/iPhone/.test(navigator.userAgent)) model = `iPhone-${screen.width}x${screen.height}`; }
+  try { model = JSON.parse(R.uaHigh).model || (m && m[1]) || model; } catch { if (/iPhone|iPad/.test(navigator.userAgent)) { const ua = navigator.userAgent, os = (/OS (\d+)_(\d+)/.exec(ua) || []).slice(1, 3).join('.'), br = /CriOS/.test(ua) ? 'chrome' : /FxiOS/.test(ua) ? 'firefox' : /EdgiOS/.test(ua) ? 'edge' : 'safari';
+    model = `${/iPad/.test(ua) ? 'iPad' : 'iPhone'}-${screen.width}x${screen.height}-ios${os}-${br}`; } }
   row('Device', model + ', ' + R.screen); row('Browser', R.uaHigh === 'none' ? navigator.userAgent : navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || '?');
   R.model = model; R.when = new Date().toISOString(); R.seconds = Math.round((performance.now() - T0) / 100) / 10;
   // The device names the result by itself; a tag in the link is only added to that name.
