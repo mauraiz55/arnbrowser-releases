@@ -412,7 +412,7 @@ function kindOf(card) {
   await step(92, 'Sending…');
   // With ?k=<key> in the link the result goes to our Worker; on localhost to server.py. Nothing else is ever sent.
   const key = new URLSearchParams(location.search).get('k'); let sent = false;
-  if (key) try { const r = await limit(fetch('https://arn-device-check.arn1.workers.dev/r?k=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 30000); sent = r.ok; } catch {}
+  if (key) try { const r = await limit(fetch('https://arn-device-check.arn1.workers.dev/r?k=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag) + '&hid=' + encodeURIComponent(new URLSearchParams(location.search).get('hid') || ''), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 30000); sent = r.ok; } catch {}
   else if (/^(localhost|127\.0\.0\.1|\[::1\]|10\.0\.2\.2)$/.test(location.hostname)) try { const r = await limit(fetch('/r?tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 8000); sent = r.status === 204; } catch {}
   // The same result as text, for a place without our server (no raw audio).
   let text = JSON.stringify(R);
