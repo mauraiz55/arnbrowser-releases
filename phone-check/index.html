@@ -1,7 +1,7 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Phone check</title>
-<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#111}h1{font-size:26px;margin:0 0 4px}#st{font-size:22px;font-weight:600;margin:12px 0}#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#2563eb}button{font:600 18px system-ui;padding:14px 18px;margin:10px 8px 0 0;border:0;border-radius:10px;background:#2563eb;color:#fff}table{border-collapse:collapse;margin:12px 0;width:100%}td:first-child{white-space:nowrap;word-break:normal}td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #eee;word-break:break-word}textarea{width:100%;box-sizing:border-box;height:110px;font:11px monospace;margin-top:12px}.warn{color:#b45309;font-weight:600}</style></head>
-<body><h1>ফোন মাপা হচ্ছে</h1><div>Phone check. ৩০ সেকেন্ডের মতো লাগবে, কিছু চাপতে হবে না।</div>
-<div id="st">শুরু…</div><div id="bar"><i></i></div><table id="t"></table><div id="end" hidden><button id="copy">ফলাফল কপি করুন (Copy)</button><button id="save">ফাইল সেভ (Save)</button><textarea id="txt" readonly></textarea></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Phone check</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#111}h1{font-size:26px;margin:0 0 4px}#st{font-size:22px;font-weight:600;margin:12px 0}#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#2563eb}button{font:600 18px system-ui;padding:14px 18px;margin:10px 8px 0 0;border:0;border-radius:10px;background:#2563eb;color:#fff}table{border-collapse:collapse;margin:12px 0;width:100%}td:first-child{white-space:nowrap;word-break:normal}td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #eee;word-break:break-word}details{margin-top:12px}textarea{width:100%;box-sizing:border-box;height:110px;font:11px monospace;margin-top:12px}.warn{color:#b45309;font-weight:600}</style></head>
+<body><h1>Phone check</h1><div>Takes a few seconds. Nothing to press.</div>
+<div id="st">Starting…</div><div id="bar"><i></i></div><table id="t"></table><div id="end" hidden><button id="copy">Copy result</button><button id="save">Save as file</button><details id="raw"><summary>Show the result text</summary><textarea id="txt" readonly></textarea></details></div>
 <script>
 const R = {v: 1}; const raw = {}; const T0 = performance.now();
 const $ = id => document.getElementById(id);
@@ -74,15 +74,15 @@ async function readAudio() {
 }
 
 (async () => {
-  await step(5, 'গ্রাফিক্স মাপা হচ্ছে… (graphics)');
-  safe('gl1', () => readGL('webgl')); await step(15, 'গ্রাফিক্স মাপা হচ্ছে… (graphics)'); safe('gl2', () => readGL('webgl2'));
-  await step(25, 'গ্রাফিক্স মাপা হচ্ছে… (WebGPU)'); await asafe('gpu', readGPU);
+  await step(5, 'Reading graphics…');
+  safe('gl1', () => readGL('webgl')); await step(15, 'Reading graphics…'); safe('gl2', () => readGL('webgl2'));
+  await step(25, 'Reading WebGPU…'); await asafe('gpu', readGPU);
   const u = k => (R.gl1.params || {})[k] || '?'; const card = u('0x9246');
   row('Graphics', u('0x9245') + ' / ' + card); const fake = /emulator|swiftshader|llvmpipe|M\d( Pro| Max)?\)|NVIDIA GeForce|Intel/i.test(card);
-  if (fake) row('!', 'এটা আসল ফোন মনে হচ্ছে না (not a real phone GPU)', true);
-  await step(40, 'অডিও মাপা হচ্ছে… (audio)'); await asafe('audioNumbers', readAudio);
+  if (fake) row('!', 'This does not look like a real phone (emulator or computer graphics)', true);
+  await step(40, 'Reading audio…'); await asafe('audioNumbers', readAudio);
   if (R.audioNumbers.fpjs) row('Audio', String(R.audioNumbers.fpjs[5000]));
-  await step(60, 'বাকি তথ্য নেওয়া হচ্ছে… (browser)');
+  await step(60, 'Reading browser details…');
   safe('ua', () => navigator.userAgent); safe('appVersion', () => navigator.appVersion); safe('platform', () => navigator.platform);
   safe('vendor', () => navigator.vendor); safe('vendorSub', () => navigator.vendorSub); safe('productSub', () => navigator.productSub);
   safe('languages', () => navigator.languages.join(',')); safe('hwc', () => navigator.hardwareConcurrency); safe('deviceMemory', () => navigator.deviceMemory);
@@ -170,14 +170,14 @@ async function readAudio() {
   row('Phone', model + ', ' + R.screen); row('Browser', R.uaHigh === 'none' ? navigator.userAgent : navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || '?');
   R.model = model; R.when = new Date().toISOString(); R.seconds = Math.round((performance.now() - T0) / 100) / 10;
   const tag = new URLSearchParams(location.search).get('tag') || `phone-${model}-${Date.now().toString(36)}`.replace(/[^\w.-]/g, '_'); R.tag = tag;
-  await step(92, 'পাঠানো হচ্ছে… (sending)');
+  await step(92, 'Sending…');
   let sent = false; if (/^(localhost|127\.0\.0\.1|\[::1\]|10\.0\.2\.2)$/.test(location.hostname)) try { const r = await limit(fetch('/r?tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 8000); sent = r.status === 204; } catch {}
   // The same result as text, for a place without our server (no raw audio).
   let text = JSON.stringify(R);
   try { const z = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let s = ''; for (const x of new Uint8Array(z)) s += String.fromCharCode(x); text = 'ARNP1:' + btoa(s) + ':END'; } catch {}
   $('txt').value = text; $('end').hidden = false;
-  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { $('txt').select(); document.execCommand('copy'); } $('copy').textContent = 'কপি হয়েছে ✓'; };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { $('txt').select(); document.execCommand('copy'); } $('copy').textContent = 'Copied ✓'; };
   $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'})); a.download = tag + '.txt'; a.click(); };
-  await step(100, sent ? `শেষ ✓ ফলাফল পৌঁছে গেছে (${R.seconds} s)` : 'শেষ ✓ এখন "কপি করুন" চাপুন'); document.title = sent ? 'SENT ' + tag : 'DONE ' + tag;
+  await step(100, sent ? `Done ✓ Result sent (${R.seconds} s)` : 'Done ✓ Now press "Copy result"'); document.title = sent ? 'SENT ' + tag : 'DONE ' + tag;
 })();
 </script></body></html>
