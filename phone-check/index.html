@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Phone check</title>
-<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#111}h1{font-size:26px;margin:0 0 4px}#st{font-size:22px;font-weight:600;margin:12px 0}#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#2563eb}button{font:600 18px system-ui;padding:14px 18px;margin:10px 8px 0 0;border:0;border-radius:10px;background:#2563eb;color:#fff}table{border-collapse:collapse;margin:12px 0;width:100%}td:first-child{white-space:nowrap;word-break:normal}td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #eee;word-break:break-word}details{margin-top:12px}textarea{width:100%;box-sizing:border-box;height:110px;font:11px monospace;margin-top:12px}.warn{color:#b45309;font-weight:600}</style></head>
+<style>html,body{overflow-x:hidden}body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#111}h1{font-size:26px;margin:0 0 4px}#st{font-size:22px;font-weight:600;margin:12px 0}#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#2563eb}button{font:600 18px system-ui;padding:14px 18px;margin:10px 8px 0 0;border:0;border-radius:10px;background:#2563eb;color:#fff}table{border-collapse:collapse;margin:12px 0;width:100%}td:first-child{white-space:nowrap;word-break:normal}table{width:100%;table-layout:fixed}td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #eee;overflow-wrap:anywhere}td:first-child{width:6.5em}details{margin-top:12px}textarea{width:100%;box-sizing:border-box;height:110px;font:11px monospace;margin-top:12px}.warn{color:#b45309;font-weight:600}</style></head>
 <body><h1>Phone check</h1><div>Takes a few seconds. Nothing to press.</div>
 <div id="st">Starting…</div><div id="bar"><i></i></div><table id="t"></table><div id="end" hidden><button id="copy">Copy result</button><button id="save">Save as file</button><details id="raw"><summary>Show the result text</summary><textarea id="txt" readonly></textarea></details></div>
 <script>
@@ -78,7 +78,7 @@ async function readAudio() {
   safe('gl1', () => readGL('webgl')); await step(15, 'Reading graphics…'); safe('gl2', () => readGL('webgl2'));
   await step(25, 'Reading WebGPU…'); await asafe('gpu', readGPU);
   const u = k => (R.gl1.params || {})[k] || '?'; const card = u('0x9246');
-  row('Graphics', u('0x9245') + ' / ' + card); const fake = /emulator|swiftshader|llvmpipe|M\d( Pro| Max)?\)|NVIDIA GeForce|Intel/i.test(card);
+  row('Graphics', u('0x9245') + ' / ' + card); const fake = /emulator|swiftshader|llvmpipe|Apple M\d|NVIDIA|GeForce|Radeon|Intel/i.test(card);
   if (fake) row('!', 'This does not look like a real phone (emulator or computer graphics)', true);
   await step(40, 'Reading audio…'); await asafe('audioNumbers', readAudio);
   if (R.audioNumbers.fpjs) row('Audio', String(R.audioNumbers.fpjs[5000]));
