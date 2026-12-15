@@ -293,6 +293,62 @@ function kindOf(card) {
   return {kind, uaKind, gpuKind, gpu: g};
 }
 
+// ---- Motion sensors: 1.5 s of events and Generic Sensor readings (no prompt on Android; on
+// iPhone the events need a permission prompt, so only their presence is recorded) ----
+async function readMotion() {
+  const o = {api: {DeviceMotionEvent: typeof DeviceMotionEvent, DeviceOrientationEvent: typeof DeviceOrientationEvent,
+    requestPermission: typeof (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission), absoluteEvent: 'ondeviceorientationabsolute' in window}};
+  const ev = {devicemotion: [], deviceorientation: [], deviceorientationabsolute: []}, h = {};
+  for (const k in ev) { h[k] = e => ev[k].push(e); addEventListener(k, h[k]); }
+  const sensors = {};
+  for (const name of ['Accelerometer', 'LinearAccelerationSensor', 'GravitySensor', 'Gyroscope', 'AbsoluteOrientationSensor', 'RelativeOrientationSensor', 'Magnetometer', 'AmbientLightSensor']) {
+    const C = window[name]; if (typeof C !== 'function') { sensors[name] = 'unsupported'; continue; }
+    try {
+      const sn = new C({frequency: 60}), r = sensors[name] = {readings: 0, state: 'started'};
+      sn.onreading = () => { r.readings++; if (r.readings <= 3) (r.first ||= []).push(sn.quaternion ? [...sn.quaternion] : ['x', 'y', 'z', 'illuminance'].filter(k => sn[k] != null).map(k => sn[k])); };
+      sn.onerror = e => { r.state = 'error ' + (e.error && e.error.name); }; sn.start(); r.sn = sn;
+    } catch (e) { sensors[name] = 'throw ' + e.name; }
+  }
+  await new Promise(r => setTimeout(r, 1500));
+  for (const k in h) removeEventListener(k, h[k]);
+  for (const k in sensors) if (sensors[k].sn) { try { sensors[k].sn.stop(); } catch {} delete sensors[k].sn; }
+  const stat = arr => { const v = arr.filter(x => typeof x === 'number'); if (!v.length) return arr.length ? 'null' : 'none'; const m = v.reduce((a, b) => a + b, 0) / v.length;
+    return {n: v.length, min: Math.min(...v), max: Math.max(...v), mean: m, sd: Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length), distinct: new Set(v).size}; };
+  const gaps = l => { const g = []; for (let i = 1; i < l.length; i++) g.push(l[i].timeStamp - l[i - 1].timeStamp); g.sort((a, b) => a - b);
+    return g.length ? {median: g[g.length >> 1], min: g[0], max: g[g.length - 1]} : null; };
+  const xyz = v => v ? [v.x, v.y, v.z] : null, abg = v => v ? [v.alpha, v.beta, v.gamma] : null, m = ev.devicemotion;
+  o.motion = {count: m.length, gaps: gaps(m), interval: [...new Set(m.map(e => e.interval))].slice(0, 5),
+    samples: m.slice(0, 5).map(e => ({acc: xyz(e.acceleration), accG: xyz(e.accelerationIncludingGravity), rot: abg(e.rotationRate), interval: e.interval}))};
+  for (const [g, f] of [['acc', e => e.acceleration], ['accG', e => e.accelerationIncludingGravity]]) for (const a of ['x', 'y', 'z']) o.motion[g + '.' + a] = stat(m.map(e => f(e) ? f(e)[a] : null));
+  for (const a of ['alpha', 'beta', 'gamma']) o.motion['rot.' + a] = stat(m.map(e => e.rotationRate ? e.rotationRate[a] : null));
+  for (const k of ['deviceorientation', 'deviceorientationabsolute']) { const l = ev[k];
+    o[k] = {count: l.length, gaps: gaps(l), absolute: [...new Set(l.map(e => e.absolute))], samples: l.slice(0, 3).map(e => [e.alpha, e.beta, e.gamma])};
+    for (const a of ['alpha', 'beta', 'gamma']) o[k][a] = stat(l.map(e => e[a])); }
+  o.sensors = sensors; return o;
+}
+
+// ---- WebRTC: the kinds of ICE candidates, with no STUN server and no address kept ----
+async function readRtcCandidates() {
+  if (typeof RTCPeerConnection !== 'function') return 'unsupported';
+  const pc = new RTCPeerConnection({iceServers: []}), out = []; let done; const fin = new Promise(r => done = r);
+  const kind = a => /\.local$/.test(a) ? 'mdns' : a.includes(':') ? 'ipv6' : /^\d+\.\d+\.\d+\.\d+$/.test(a)
+    ? (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(a) ? 'ipv4-private' : 'ipv4-public') : a ? 'other' : 'none';
+  pc.onicecandidate = e => { if (!e.candidate) return done(); const c = e.candidate, parts = (c.candidate || '').split(' ');
+    out.push({type: c.type || parts[7], protocol: c.protocol || parts[2], component: c.component, tcpType: c.tcpType || null,
+      address: kind(c.address || parts[4] || ''), related: c.relatedAddress ? kind(c.relatedAddress) : null, priority: c.priority, ufrag: !!c.usernameFragment}); };
+  pc.createDataChannel('x'); await pc.setLocalDescription(await pc.createOffer());
+  await Promise.race([fin, new Promise(r => setTimeout(r, 3000))]);
+  const sdp = (pc.localDescription && pc.localDescription.sdp) || '';
+  const lines = sdp.split('\r\n').filter(l => /^a=(ice-options|group|msid-semantic|extmap-allow-mixed|sctp-port|max-message-size|setup|fingerprint)/.test(l)).map(l => l.replace(/^(a=fingerprint:\S+).*/, '$1'));
+  const r = {candidates: out, gathering: pc.iceGatheringState, sdpLines: lines}; pc.close(); return r;
+}
+
+async function readBattery() {
+  if (!navigator.getBattery) return 'unsupported';
+  const b = await navigator.getBattery();
+  return {level: b.level, charging: b.charging, chargingTime: String(b.chargingTime), dischargingTime: String(b.dischargingTime)};
+}
+
 // ---- Before anything runs ----
 // With ?k= (the public link): the page always comes through the Worker's /go, which hands it the
 // browser's navigation headers in the #fragment; an address reused without them (a rented-device
@@ -325,12 +381,23 @@ async function ready() {
   }
   $('intro').textContent = 'Takes up to 20 seconds after you press Start. Asks for no permission.';
   $('st').textContent = 'Press Start'; $('start').hidden = false;
-  await new Promise(ok => { $('start').onclick = ok; });
+  // The real tap on Start: what a finger (or mouse) reports, which scripted input rarely matches.
+  const tap = R.startTap = {events: []};
+  const rec = e => { const o = {type: e.type, trusted: e.isTrusted, t: Math.round(e.timeStamp * 10) / 10};
+    for (const k of ['pointerType', 'isPrimary', 'width', 'height', 'pressure', 'tangentialPressure', 'tiltX', 'tiltY', 'twist', 'altitudeAngle', 'azimuthAngle', 'button', 'buttons', 'detail'])
+      if (k in e) o[k] = e[k];
+    if (e.sourceCapabilities) o.firesTouchEvents = e.sourceCapabilities.firesTouchEvents;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t) { o.touch = {}; for (const k of ['radiusX', 'radiusY', 'rotationAngle', 'force', 'touchType', 'altitudeAngle', 'azimuthAngle']) if (k in t) o.touch[k] = t[k]; o.touches = e.touches.length; }
+    tap.events.push(o); };
+  for (const k of ['pointerover', 'pointerdown', 'touchstart', 'pointerup', 'touchend', 'mousedown', 'mouseup', 'click']) $('start').addEventListener(k, rec, {passive: true});
+  await new Promise(ok => { $('start').addEventListener('click', ok, {once: true}); });
   $('start').hidden = true; return true;
 }
 
 (async () => {
   if (!await ready()) return;
+  await step(2, 'Reading motion sensors…'); await asafe('motion', readMotion, 5000);
   await step(5, 'Reading graphics…');
   safe('gl1', () => readGL('webgl')); await step(15, 'Reading graphics…'); safe('gl2', () => readGL('webgl2'));
   await step(25, 'Reading WebGPU…'); await asafe('gpu', readGPU);
@@ -343,7 +410,7 @@ async function ready() {
   await step(40, 'Reading audio…'); await asafe('audioNumbers', readAudio);
   if (R.audioNumbers.fpjs) row('Audio', String(R.audioNumbers.fpjs[5000]));
   // These wait on other threads or on the browser; they run while the rest is read.
-  const bg = [timed('workers', readWorkers, 12000), timed('mediaCodecs', readMedia, 10000), timed('apisAndHardware', readApisHardware, 9000)];
+  const bg = [timed('workers', readWorkers, 12000), timed('mediaCodecs', readMedia, 10000), timed('apisAndHardware', readApisHardware, 9000), timed('rtcCandidates', readRtcCandidates, 6000), timed('battery', readBattery, 3000)];
   await step(60, 'Reading browser details…');
   safe('ua', () => navigator.userAgent); safe('appVersion', () => navigator.appVersion); safe('platform', () => navigator.platform);
   safe('vendor', () => navigator.vendor); safe('vendorSub', () => navigator.vendorSub); safe('productSub', () => navigator.productSub);
@@ -450,11 +517,13 @@ async function ready() {
   R.headersFromLink = !!NAV; R.inAppBrowser = IN_APP;
   await step(92, 'Sending…');
   // With ?k=<key> in the link the result goes to our Worker; on localhost to server.py. Nothing else is ever sent.
+  // The upload key never goes into the result (a stack line holds the page address, for example).
+  const clean = t => KEY ? t.split(KEY).join('<key>') : t;
   const key = KEY; let sent = false;
-  if (key) try { const r = await limit(fetch('https://arn-device-check.arn1.workers.dev/r?k=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw, _nav: NAV})}), 30000); sent = r.ok; } catch {}
+  if (key) try { const r = await limit(fetch('https://arn-device-check.arn1.workers.dev/r?k=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: clean(JSON.stringify({...R, raw, _nav: NAV}))}), 30000); sent = r.ok; } catch {}
   else if (/^(localhost|127\.0\.0\.1|\[::1\]|10\.0\.2\.2)$/.test(location.hostname)) try { const r = await limit(fetch('/r?tag=' + encodeURIComponent(tag), {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...R, raw})}), 8000); sent = r.status === 204; } catch {}
   // The same result as text, for a place without our server (no raw audio).
-  let text = JSON.stringify(R);
+  let text = clean(JSON.stringify(R));
   try { const z = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let s = ''; for (const x of new Uint8Array(z)) s += String.fromCharCode(x); text = 'ARNP1:' + btoa(s) + ':END'; } catch {}
   $('txt').value = text; $('end').hidden = sent;
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { $('txt').select(); document.execCommand('copy'); } $('copy').textContent = 'Copied ✓'; };
