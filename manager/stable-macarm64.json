@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-14T11:13:56Z",
-  "version": "1.0.43",
-  "released_at": "2026-12-14T11:13:56Z",
-  "notes": "The Manager now reads its update information from GitHub (the old server stays as a fallback).",
+  "generated_at": "2026-12-15T10:36:17Z",
+  "version": "1.0.44",
+  "released_at": "2026-12-15T10:36:17Z",
+  "notes": "A profile restored from Trash can no longer be removed by the trash cleanup; start page changes no longer come back after saving a profile; Pixel 10 phones are not offered for new profiles for now.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.43/ArnBrowser-Manager_1.0.43_macarm64.zip",
-    "sha256": "29b69a112e310551d5b95f41260d0fd3285d5fa555e06a85b87da8eb640d1cc7",
-    "size": 7428595
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.44/ArnBrowser-Manager_1.0.44_macarm64.zip",
+    "sha256": "446fa3729b8c830d1b64b95345a330508f114cf324432fad1d1943ab80b97e9c",
+    "size": 7433806
   }
 }
