@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-14T11:40:05Z",
-  "version": "1.0.42",
-  "released_at": "2026-12-14T11:40:05Z",
-  "notes": "The Manager reads its update and browser version lists from GitHub Pages first, with the previous update server as a fallback.",
+  "generated_at": "2026-12-15T10:51:29Z",
+  "version": "1.0.43",
+  "released_at": "2026-12-15T10:51:29Z",
+  "notes": "A profile restored from Trash can no longer be removed by the trash cleanup; start page changes no longer come back after saving a profile; Pixel 10 phones are not offered for new profiles for now.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.42/arnmanager-1.0.42-linuxarm64",
-    "sha256": "850246bed8d183cd0cc0a261534dd731a24783a708130043db4419131383f679",
-    "size": 18402616
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.43/arnmanager-1.0.43-linuxarm64",
+    "sha256": "b5cf6ad15e0041431b71836dd3e1179b266661f848e8006804a99d7da2352f16",
+    "size": 18402776
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.42/arnbrowser-manager_1.0.42_arm64.deb",
-    "sha256": "7f6e1b9f5699a7727ec90960ae8e3fdf16be796e43c3b51b430125d1f947979c",
-    "size": 5561724
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.43/arnbrowser-manager_1.0.43_arm64.deb",
+    "sha256": "8fa4c9df33b832a05274e628f2b2f477b357f84e1381e2c1917bb0af3004e69a",
+    "size": 5564592
   }
 }
