@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-16T08:11:13Z",
-  "version": "1.0.43",
-  "released_at": "2026-12-16T08:11:13Z",
-  "notes": "Ships with engine 157.0.8103.78.13: Android and iPhone profiles use device data as measured on real phones (motion, text and controls, GPU, APIs, media, canvas).",
+  "generated_at": "2026-12-16T10:38:34Z",
+  "version": "1.0.44",
+  "released_at": "2026-12-16T10:38:34Z",
+  "notes": "Update Center: a button in the page header shows available Manager and browser updates in one panel (update all browsers, check now, last check time); a failed update check is shown there too. Ships with engine 157.0.8103.78.14: iPhone profiles give the media answers of real iPhones.",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.43/arnmanager-1.0.43.exe",
-    "sha256": "1efea9186b96d0bee97152d43f67407768224ead59a3061b8338f35c8cf41e20",
-    "size": 21361152
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.44/arnmanager-1.0.44.exe",
+    "sha256": "d52023ac17a8316a6abf727554fdf66671567124d7f749b4d1eca3fca274ec01",
+    "size": 21366784
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.43/ArnBrowser-Setup-1.0.43.exe",
-    "sha256": "fb0f9f306eac1e13553aa47b74e52a4db9d24a9943e1d2a4d584fa0ec753a2d6",
-    "size": 10476939
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.44/ArnBrowser-Setup-1.0.44.exe",
+    "sha256": "c656164467111ccd1002220513d895f3dde7d507c85d4318e512831bc83087da",
+    "size": 10478917
   }
 }
