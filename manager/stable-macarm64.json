@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-16T02:54:20Z",
-  "version": "1.0.45",
-  "released_at": "2026-12-16T02:54:20Z",
-  "notes": "53 Android phones as measured on real phones: more Galaxy models, Motorola Edge, OnePlus and Pixel 11, offered with engine 78.16.",
+  "generated_at": "2026-12-16T09:29:14Z",
+  "version": "1.0.46",
+  "released_at": "2026-12-16T09:29:14Z",
+  "notes": "Update Center: a button at the top right of the window shows new versions of the Manager and of your browser versions, with release notes, progress and Check now. The update strip across the top of the window is gone.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.45/ArnBrowser-Manager_1.0.45_macarm64.zip",
-    "sha256": "740e2538118d8de1ce87b50db51b0463892ea757df9a72798371d37cde53f345",
-    "size": 7436723
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.46/ArnBrowser-Manager_1.0.46_macarm64.zip",
+    "sha256": "ef0576dae52045d326b354861c8afc4de984f3eef6d6511d4f5d652be0ca892e",
+    "size": 7438680
   }
 }
