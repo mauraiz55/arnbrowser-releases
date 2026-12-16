@@ -3,7 +3,7 @@
 <body><h1>Device check</h1><div id="intro">Takes up to 20 seconds. Nothing to press. Asks for no permission.</div><button id="start" hidden>Start check</button>
 <div id="st">Starting…</div><div id="bar"><i></i></div><table id="t"></table><div id="end" hidden><button id="copy">Copy result</button><button id="save">Save as file</button><details id="raw"><summary>Show the result text</summary><textarea id="txt" readonly></textarea></details></div>
 <script>
-const R = {v: 2}; const raw = {}; const T0 = performance.now();
+const R = {v: 3}; const raw = {}; const T0 = performance.now();
 const $ = id => document.getElementById(id);
 const safe = (k, f) => { try { R[k] = f(); } catch (e) { R[k] = 'ERR ' + e.name + ': ' + e.message; } };
 const limit = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('timeout ' + ms)), ms))]);
@@ -156,6 +156,66 @@ async function readWorkers() {
   URL.revokeObjectURL(url);
   const o = {dedicated: d, shared: s, service: v};
   for (const k in o) if (o[k] && o[k].navigator && typeof o[k].navigator === 'object') { const w = o[k].navigator; o[k].sameAsPage = {userAgent: w.userAgent === navigator.userAgent, platform: w.platform === navigator.platform, languages: String(w.languages) === String(navigator.languages), hardwareConcurrency: w.hardwareConcurrency === navigator.hardwareConcurrency, deviceMemory: w.deviceMemory === navigator.deviceMemory, timezone: o[k].timezone === Intl.DateTimeFormat().resolvedOptions().timeZone}; }
+  return o;
+}
+
+// ---- More media answers (page v3): codecs and settings readMedia does not ask about ----
+// Kept apart from readMedia so its keys stay as in older results. Each answer
+// is what the browser says, never a real decode.
+async function readMediaExtra() {
+  const o = {}, mc = navigator.mediaCapabilities;
+  const cap = r => ({supported: r.supported, smooth: r.smooth, powerEfficient: r.powerEfficient});
+  const recInfo = async q => { if (!mc || !mc.encodingInfo) return 'unsupported'; try { return cap(await mc.encodingInfo({type: 'record', ...q})); } catch (e) { if (e.name === 'TypeError' && /enum|record/.test(e.message)) return 'unsupported: type record'; throw e; } };
+  // [name, contentType, WebCodecs codec]
+  const A = [['aac_he', 'audio/mp4; codecs="mp4a.40.5"', 'mp4a.40.5'], ['aac_hev2', 'audio/mp4; codecs="mp4a.40.29"', 'mp4a.40.29'], ['aac_xhe', 'audio/mp4; codecs="mp4a.40.42"', 'mp4a.40.42'], ['aac_mp4a67', 'audio/mp4; codecs="mp4a.67"', 'mp4a.67'], ['ac3', 'audio/mp4; codecs="ac-3"', 'ac-3'], ['eac3', 'audio/mp4; codecs="ec-3"', 'ec-3'], ['opus_mp4', 'audio/mp4; codecs="opus"', 'opus'], ['flac_mp4', 'audio/mp4; codecs="flac"', 'flac'], ['vorbis', 'audio/ogg; codecs="vorbis"', 'vorbis'], ['pcm_s16', 'audio/wav; codecs="1"', 'pcm-s16'], ['pcm_f32', 'audio/wav; codecs="3"', 'pcm-f32'], ['ulaw', 'audio/wav; codecs="7"', 'ulaw'], ['alaw', 'audio/wav; codecs="6"', 'alaw']];
+  // [name, contentType, codec, width, height, bitrate]
+  const V = [['h264_baseline', 'video/mp4; codecs="avc1.42E01E"', 'avc1.42E01E', 1280, 720, 2e6], ['h264_main', 'video/mp4; codecs="avc1.4D401F"', 'avc1.4D401F', 1280, 720, 3e6], ['h264_high_4k60', 'video/mp4; codecs="avc1.640034"', 'avc1.640034', 3840, 2160, 40e6], ['hevc_main10', 'video/mp4; codecs="hvc1.2.4.L153.B0"', 'hvc1.2.4.L153.B0', 3840, 2160, 25e6], ['hevc_hev1', 'video/mp4; codecs="hev1.1.6.L120.90"', 'hev1.1.6.L120.90', 1920, 1080, 6e6], ['vp9_p2', 'video/webm; codecs="vp09.02.51.10"', 'vp09.02.51.10', 3840, 2160, 25e6], ['vp9_mp4', 'video/mp4; codecs="vp09.00.40.08"', 'vp09.00.40.08', 1920, 1080, 6e6], ['av1_10bit', 'video/mp4; codecs="av01.0.12M.10"', 'av01.0.12M.10', 3840, 2160, 25e6], ['av1_webm', 'video/webm; codecs="av01.0.08M.08"', 'av01.0.08M.08', 1920, 1080, 6e6], ['dolby_dvh1', 'video/mp4; codecs="dvh1.05.06"', 'dvh1.05.06', 3840, 2160, 25e6], ['dolby_dvhe', 'video/mp4; codecs="dvhe.05.06"', 'dvhe.05.06', 3840, 2160, 25e6], ['h264_8k', 'video/mp4; codecs="avc1.640040"', 'avc1.640040', 7680, 4320, 80e6]];
+  const jobs = {decoding: [], encoding: [], decodingHdr: [], decodingWebrtc: [], encodingWebrtc: [], audioDecoder: [], audioEncoder: [], audioEncoderConfig: [], videoDecoder: [], videoDecoderHardware: [], videoEncoder: [], videoEncoderConfig: []};
+  for (const [n, ct, codec] of A) {
+    const audio = {contentType: ct, channels: '2', bitrate: 128000, samplerate: 48000};
+    jobs.decoding.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'file', audio})) : 'unsupported']);
+    jobs.encoding.push([n, () => recInfo({audio})]);
+    jobs.audioDecoder.push([n, async () => typeof AudioDecoder === 'undefined' ? 'unsupported' : (await AudioDecoder.isConfigSupported({codec, sampleRate: 48000, numberOfChannels: 2})).supported]);
+    jobs.audioEncoder.push([n, async () => typeof AudioEncoder === 'undefined' ? 'unsupported' : (await AudioEncoder.isConfigSupported({codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000})).supported]);
+  }
+  // Encoder settings: which sample rates and channel counts are taken.
+  for (const [codec, rate, ch] of [['mp4a.40.2', 44100, 1], ['mp4a.40.2', 44100, 2], ['mp4a.40.2', 22050, 1], ['mp4a.40.2', 96000, 2], ['mp4a.40.2', 48000, 6], ['mp4a.40.5', 44100, 2], ['opus', 48000, 1], ['opus', 16000, 1], ['opus', 44100, 2], ['opus', 48000, 6]]) {
+    jobs.audioEncoderConfig.push([codec + '@' + rate + 'x' + ch, async () => typeof AudioEncoder === 'undefined' ? 'unsupported' : (await AudioEncoder.isConfigSupported({codec, sampleRate: rate, numberOfChannels: ch, bitrate: ch > 2 ? 256000 : 96000})).supported]);
+  }
+  for (const [n, ct, codec, w, h, br] of V) {
+    const video = {contentType: ct, width: w, height: h, bitrate: br, framerate: n.endsWith('60') ? 60 : 30};
+    jobs.decoding.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'file', video})) : 'unsupported']);
+    jobs.encoding.push([n, () => recInfo({video})]);
+    jobs.videoDecoder.push([n, async () => typeof VideoDecoder === 'undefined' ? 'unsupported' : (await VideoDecoder.isConfigSupported({codec, codedWidth: w, codedHeight: h})).supported]);
+    jobs.videoDecoderHardware.push([n, async () => typeof VideoDecoder === 'undefined' ? 'unsupported' : (await VideoDecoder.isConfigSupported({codec, codedWidth: w, codedHeight: h, hardwareAcceleration: 'prefer-hardware'})).supported]);
+    jobs.videoEncoder.push([n, async () => typeof VideoEncoder === 'undefined' ? 'unsupported' : (await VideoEncoder.isConfigSupported({codec, width: w, height: h, bitrate: br, framerate: video.framerate})).supported]);
+  }
+  // HDR: the same file asked with HDR colour settings.
+  for (const [n, ct, w, h] of [['hevc_main10', 'video/mp4; codecs="hvc1.2.4.L153.B0"', 3840, 2160], ['vp9_p2', 'video/webm; codecs="vp09.02.51.10"', 3840, 2160], ['av1_10bit', 'video/mp4; codecs="av01.0.12M.10"', 3840, 2160], ['dolby_dvh1', 'video/mp4; codecs="dvh1.05.06"', 3840, 2160]]) for (const [tf, meta] of [['pq', 'smpteSt2086'], ['pq', 'smpteSt2094-10'], ['hlg', null]]) {
+    const video = {contentType: ct, width: w, height: h, bitrate: 25e6, framerate: 30, colorGamut: 'rec2020', transferFunction: tf};
+    if (meta) video.hdrMetadataType = meta;
+    jobs.decodingHdr.push([n + '_' + tf + (meta ? '_' + meta : ''), async () => mc ? cap(await mc.decodingInfo({type: 'file', video})) : 'unsupported']);
+  }
+  // Encoder settings: modes and sizes.
+  for (const [k, cfg] of [['avc1.42E01E_720p_realtime', {codec: 'avc1.42E01E', width: 1280, height: 720, bitrate: 2e6, framerate: 30, latencyMode: 'realtime'}], ['avc1.640028_1080p_hw', {codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 6e6, framerate: 30, hardwareAcceleration: 'prefer-hardware'}], ['avc1.640028_1080p_sw', {codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 6e6, framerate: 30, hardwareAcceleration: 'prefer-software'}], ['vp8_720p_hw', {codec: 'vp8', width: 1280, height: 720, bitrate: 2e6, framerate: 30, hardwareAcceleration: 'prefer-hardware'}], ['vp09.00.10.08_720p_hw', {codec: 'vp09.00.10.08', width: 1280, height: 720, bitrate: 2e6, framerate: 30, hardwareAcceleration: 'prefer-hardware'}], ['av01.0.04M.08_720p_hw', {codec: 'av01.0.04M.08', width: 1280, height: 720, bitrate: 2e6, framerate: 30, hardwareAcceleration: 'prefer-hardware'}], ['hvc1.1.6.L93.B0_720p', {codec: 'hvc1.1.6.L93.B0', width: 1280, height: 720, bitrate: 2e6, framerate: 30}], ['avc1.640028_1080p_quantizer', {codec: 'avc1.640028', width: 1920, height: 1080, framerate: 30, bitrateMode: 'quantizer'}], ['vp8_1080p_alpha', {codec: 'vp8', width: 1920, height: 1080, bitrate: 6e6, framerate: 30, alpha: 'keep'}], ['vp8_L1T3', {codec: 'vp8', width: 1280, height: 720, bitrate: 2e6, framerate: 30, scalabilityMode: 'L1T3'}], ['vp09.00.10.08_L3T3', {codec: 'vp09.00.10.08', width: 1280, height: 720, bitrate: 2e6, framerate: 30, scalabilityMode: 'L3T3'}], ['avc1.42E01E_L1T2', {codec: 'avc1.42E01E', width: 1280, height: 720, bitrate: 2e6, framerate: 30, scalabilityMode: 'L1T2'}]]) {
+    jobs.videoEncoderConfig.push([k, async () => typeof VideoEncoder === 'undefined' ? 'unsupported' : (await VideoEncoder.isConfigSupported(cfg)).supported]);
+  }
+  // WebRTC: audio codecs, and video with an explicit profile.
+  for (const [n, audio] of [['opus', {contentType: 'audio/opus', channels: '2', bitrate: 64000, samplerate: 48000}], ['pcmu', {contentType: 'audio/PCMU', channels: '1', bitrate: 64000, samplerate: 8000}], ['pcma', {contentType: 'audio/PCMA', channels: '1', bitrate: 64000, samplerate: 8000}], ['g722', {contentType: 'audio/G722', channels: '1', bitrate: 64000, samplerate: 8000}], ['red', {contentType: 'audio/red', channels: '2', bitrate: 64000, samplerate: 48000}]]) {
+    jobs.decodingWebrtc.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'webrtc', audio})) : 'unsupported']);
+    jobs.encodingWebrtc.push([n, async () => mc && mc.encodingInfo ? cap(await mc.encodingInfo({type: 'webrtc', audio})) : 'unsupported']);
+  }
+  for (const [n, ct] of [['h264_42e01f', 'video/H264;profile-level-id=42e01f;packetization-mode=1'], ['h264_640c1f', 'video/H264;profile-level-id=640c1f;packetization-mode=1'], ['vp9_p2', 'video/VP9;profile-id=2'], ['av1_720p', 'video/AV1']]) {
+    const video = {contentType: ct, width: 1280, height: 720, bitrate: 2e6, framerate: 30};
+    jobs.decodingWebrtc.push([n, async () => mc ? cap(await mc.decodingInfo({type: 'webrtc', video})) : 'unsupported']);
+    jobs.encodingWebrtc.push([n, async () => mc && mc.encodingInfo ? cap(await mc.encodingInfo({type: 'webrtc', video})) : 'unsupported']);
+  }
+  await Promise.all(Object.entries(jobs).map(async ([g, list]) => { o[g] = Object.fromEntries(await Promise.all(list.map(async ([k, f]) => [k, await atryv(f, 4000)]))); const v = Object.values(o[g]); if (v.length && typeof v[0] === 'string' && v.every(x => x === v[0])) o[g] = v[0]; }));
+  const TYPES = ['audio/mp4; codecs="mp4a.40.5"', 'audio/mp4; codecs="mp4a.40.29"', 'audio/mp4; codecs="mp4a.40.42"', 'audio/mp4; codecs="mp4a.67"', 'audio/mp4; codecs="ac-3"', 'audio/mp4; codecs="ec-3"', 'audio/mp4; codecs="opus"', 'audio/mp4; codecs="flac"', 'audio/mp4; codecs="alac"', 'audio/ogg; codecs="flac"', 'audio/webm; codecs="vorbis"', 'audio/wav; codecs="1"', 'audio/mp3', 'audio/aacp', 'audio/3gpp', 'audio/amr', 'audio/x-matroska', 'video/mp4; codecs="avc1.42E01E, mp4a.40.2"', 'video/mp4; codecs="avc1.640034"', 'video/mp4; codecs="hvc1.2.4.L153.B0"', 'video/mp4; codecs="hev1.1.6.L120.90"', 'video/mp4; codecs="dvh1.05.06"', 'video/mp4; codecs="dvhe.05.06"', 'video/mp4; codecs="vp09.00.40.08"', 'video/webm; codecs="vp09.02.51.10"', 'video/webm; codecs="av01.0.08M.08"', 'video/mp4; codecs="av01.0.12M.10"', 'video/mp2t', 'video/mp2t; codecs="avc1.42E01E, mp4a.40.2"', 'video/quicktime', 'video/x-matroska', 'video/3gpp', 'application/x-mpegURL', 'audio/mpegurl', 'application/dash+xml'];
+  o.canPlay = tryv(() => { const a = document.createElement('audio'), v = document.createElement('video'), r = {}; for (const t of TYPES) r[t] = (t.startsWith('audio') ? a : v).canPlayType(t); return r; });
+  // Media Source Extensions; on an iPhone often only ManagedMediaSource.
+  o.mse = tryv(() => { const r = {}; for (const [n, C] of [['MediaSource', self.MediaSource], ['ManagedMediaSource', self.ManagedMediaSource]]) { if (typeof C === 'undefined' || !C.isTypeSupported) { r[n] = 'unsupported'; continue; } const q = {}; for (const t of ['video/mp4; codecs="avc1.42E01E"', 'video/mp4; codecs="avc1.640028"', 'video/mp4; codecs="hvc1.1.6.L120.B0"', 'video/mp4; codecs="av01.0.08M.08"', 'video/webm; codecs="vp8"', 'video/webm; codecs="vp9"', 'video/webm; codecs="vp09.00.40.08"', 'video/mp4; codecs="vp09.00.40.08"', 'video/webm; codecs="av01.0.08M.08"', 'audio/mp4; codecs="mp4a.40.2"', 'audio/mp4; codecs="mp4a.40.5"', 'audio/mp4; codecs="ec-3"', 'audio/mp4; codecs="opus"', 'audio/mp4; codecs="flac"', 'audio/webm; codecs="opus"', 'audio/webm; codecs="vorbis"', 'audio/mpeg', 'audio/aac', 'video/mp2t; codecs="avc1.42E01E, mp4a.40.2"']) q[t] = C.isTypeSupported(t); r[n] = q; } return r; });
+  o.mediaRecorder = tryv(() => { if (typeof MediaRecorder === 'undefined') return 'unsupported'; const r = {}; for (const t of ['audio/mp4;codecs=mp4a.40.5', 'audio/mp4;codecs=mp4a.40.29', 'audio/mp4;codecs=flac', 'audio/webm;codecs=vorbis', 'audio/ogg', 'audio/ogg;codecs=vorbis', 'audio/x-matroska;codecs=opus', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4D401F', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4;codecs=hvc1.1.6.L93.B0', 'video/mp4;codecs=hev1.1.6.L93.B0', 'video/mp4;codecs=vp09.00.10.08', 'video/mp4;codecs=av01.0.04M.08', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=av01.0.04M.08', 'video/webm;codecs=h264,opus', 'video/x-matroska;codecs=hvc1', 'video/x-matroska;codecs=vp9', 'video/x-matroska;codecs=avc1,opus', 'video/x-matroska']) r[t] = MediaRecorder.isTypeSupported(t); return r; });
   return o;
 }
 
@@ -410,7 +470,7 @@ async function ready() {
   await step(40, 'Reading audio…'); await asafe('audioNumbers', readAudio);
   if (R.audioNumbers.fpjs) row('Audio', String(R.audioNumbers.fpjs[5000]));
   // These wait on other threads or on the browser; they run while the rest is read.
-  const bg = [timed('workers', readWorkers, 12000), timed('mediaCodecs', readMedia, 10000), timed('apisAndHardware', readApisHardware, 9000), timed('rtcCandidates', readRtcCandidates, 6000), timed('battery', readBattery, 3000)];
+  const bg = [timed('workers', readWorkers, 12000), timed('mediaCodecs', readMedia, 10000), timed('mediaExtra', readMediaExtra, 10000), timed('apisAndHardware', readApisHardware, 9000), timed('rtcCandidates', readRtcCandidates, 6000), timed('battery', readBattery, 3000)];
   await step(60, 'Reading browser details…');
   safe('ua', () => navigator.userAgent); safe('appVersion', () => navigator.appVersion); safe('platform', () => navigator.platform);
   safe('vendor', () => navigator.vendor); safe('vendorSub', () => navigator.vendorSub); safe('productSub', () => navigator.productSub);
