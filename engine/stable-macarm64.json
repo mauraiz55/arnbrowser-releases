@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-15T13:39:44Z",
+  "generated_at": "2026-12-16T02:54:20Z",
   "kernels": [
     {
       "milestone": 157,
-      "version": "157.0.8103.78.15",
+      "version": "157.0.8103.78.16",
       "ua_version": "157.0.0.0",
       "status": "active",
       "default": true,
       "platforms": {
         "macarm64": {
-          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-macos-157.0.8103.78.15/arnbrowser-engine_157.0.8103.78.15_macarm64.zip",
-          "sha256": "a9de008679decbc892ac826f691f9052ee5e6123783e3d01b59f3976e879d388",
-          "size": 234594885,
-          "version": "157.0.8103.78.15"
+          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-macos-157.0.8103.78.16/arnbrowser-engine_157.0.8103.78.16_macarm64.zip",
+          "sha256": "67edcdab58f83606b6ad1d713287998d99521b8faa66fee2a985b1d8242e4c4f",
+          "size": 234639428,
+          "version": "157.0.8103.78.16"
         }
       }
     }
