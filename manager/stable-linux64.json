@@ -1,19 +1,19 @@
 {
-  "schema": 1,
+  "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-15T10:49:12Z",
-  "version": "1.0.43",
-  "released_at": "2026-12-15T10:49:12Z",
-  "notes": "A profile restored from Trash can no longer be removed by the trash cleanup; start page changes no longer come back after saving a profile; Pixel 10 phones are not offered for new profiles for now.",
+  "generated_at": "2026-12-16T11:19:38Z",
+  "version": "1.0.45",
+  "released_at": "2026-12-16T11:19:38Z",
+  "notes": "Update Center: a button in the page header shows available Manager and browser updates in one panel (update all browsers, check now, last check time). Self-update restarts the new program, not the renamed old copy. Ships with engine 157.0.8103.78.13 (iPhone media answers as on real iPhones, AAC on phone profiles). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.45 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linux64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.43/arnmanager-1.0.43-linux64",
-    "sha256": "421369afa80cd95ce5a14da036bfcf1743133c35ae8c2558bc3b6bed2f8a318b",
-    "size": 19512208
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.45/arnmanager-1.0.45-linux64",
+    "sha256": "f8ffb5864f8579fc64c681011148370f4df437c4e21240a5f62af87a49695861",
+    "size": 19541776
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.43/arnbrowser-manager_1.0.43_amd64.deb",
-    "sha256": "fc29d150b1dadb89774172cdb6d29443417a76e2f3b2923bc9160ec307fcaa4b",
-    "size": 6369744
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.45/arnbrowser-manager_1.0.45_amd64.deb",
+    "sha256": "39de2fb6606c04ee3a3e7bcb712b1e1d4769a554d01bc4fe9682822cffc880da",
+    "size": 6376016
   }
 }
