@@ -1,19 +1,19 @@
 {
-  "schema": 1,
+  "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-15T10:51:29Z",
-  "version": "1.0.43",
-  "released_at": "2026-12-15T10:51:29Z",
-  "notes": "A profile restored from Trash can no longer be removed by the trash cleanup; start page changes no longer come back after saving a profile; Pixel 10 phones are not offered for new profiles for now.",
+  "generated_at": "2026-12-16T14:35:03Z",
+  "version": "1.0.45",
+  "released_at": "2026-12-16T14:35:03Z",
+  "notes": "Update Center: a button in the page header shows available Manager and browser updates in one panel (update all browsers, check now, last check time). Self-update restarts the new program, not the renamed old copy. Ships with engine 157.0.8103.78.12 (Android profiles measured on real phones). Linux arm64 1.0.43 cannot read this update list (\"unsupported format 2\"): install 1.0.45 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.43/arnmanager-1.0.43-linuxarm64",
-    "sha256": "b5cf6ad15e0041431b71836dd3e1179b266661f848e8006804a99d7da2352f16",
-    "size": 18402776
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.45/arnmanager-1.0.45-linuxarm64",
+    "sha256": "f8be12427d0250c84390287a2f47ef8929483ce2aab27f7e2de936cce6957356",
+    "size": 18489656
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.43/arnbrowser-manager_1.0.43_arm64.deb",
-    "sha256": "8fa4c9df33b832a05274e628f2b2f477b357f84e1381e2c1917bb0af3004e69a",
-    "size": 5564592
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.45/arnbrowser-manager_1.0.45_arm64.deb",
+    "sha256": "2e918fec9e1cb30b465180ead73937cec55a12130c61827e21f1568d7057cbfe",
+    "size": 5568600
   }
 }
