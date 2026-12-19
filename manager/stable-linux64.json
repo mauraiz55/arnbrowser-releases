@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-16T11:19:38Z",
-  "version": "1.0.45",
-  "released_at": "2026-12-16T11:19:38Z",
-  "notes": "Update Center: a button in the page header shows available Manager and browser updates in one panel (update all browsers, check now, last check time). Self-update restarts the new program, not the renamed old copy. Ships with engine 157.0.8103.78.13 (iPhone media answers as on real iPhones, AAC on phone profiles). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.45 once by hand (download page or .deb); later updates are automatic again.",
+  "generated_at": "2026-12-19T07:22:11Z",
+  "version": "1.0.46",
+  "released_at": "2026-12-19T07:22:11Z",
+  "notes": "Profiles: Bulk Create on an empty list; after Bulk Create the new profiles are selected and saved proxies can be assigned to them at once; Assign proxies asks before replacing proxies already assigned (default: only profiles without one); the bulk bar shows the selection count with Clear, puts Launch and Trash at the far right and asks before launching more than 5 profiles. Importing proxies checks the new ones right away. Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.46 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linux64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.45/arnmanager-1.0.45-linux64",
-    "sha256": "f8ffb5864f8579fc64c681011148370f4df437c4e21240a5f62af87a49695861",
-    "size": 19541776
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.46/arnmanager-1.0.46-linux64",
+    "sha256": "12af6311b33349786d11fedb50ea397e53060b973d66bf400eaaf4e28a3d541e",
+    "size": 19545872
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.45/arnbrowser-manager_1.0.45_amd64.deb",
-    "sha256": "39de2fb6606c04ee3a3e7bcb712b1e1d4769a554d01bc4fe9682822cffc880da",
-    "size": 6376016
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.46/arnbrowser-manager_1.0.46_amd64.deb",
+    "sha256": "8471701ae15bb837bf7e2f191b2a50c5df199bde1186618ce564a8904a80f5ac",
+    "size": 6374500
   }
 }
