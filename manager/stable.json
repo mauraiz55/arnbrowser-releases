@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-16T10:38:34Z",
-  "version": "1.0.44",
-  "released_at": "2026-12-16T10:38:34Z",
-  "notes": "Update Center: a button in the page header shows available Manager and browser updates in one panel (update all browsers, check now, last check time); a failed update check is shown there too. Ships with engine 157.0.8103.78.14: iPhone profiles give the media answers of real iPhones.",
+  "generated_at": "2026-12-19T07:19:38Z",
+  "version": "1.0.45",
+  "released_at": "2026-12-19T07:19:38Z",
+  "notes": "Profiles: Bulk Create on an empty list; after Bulk Create the new profiles are selected and saved proxies can be assigned to them at once; Assign proxies asks before replacing proxies already assigned (default: only profiles without one); the bulk bar shows the selection count with Clear, puts Launch and Trash at the far right and asks before launching more than 5 profiles. Importing proxies checks the new ones right away.",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.44/arnmanager-1.0.44.exe",
-    "sha256": "d52023ac17a8316a6abf727554fdf66671567124d7f749b4d1eca3fca274ec01",
-    "size": 21366784
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.45/arnmanager-1.0.45.exe",
+    "sha256": "dde0e13ca424b9f7971a4f0be2cc4158df3b57c16a074e20b781d9bf05cc6b9d",
+    "size": 21371392
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.44/ArnBrowser-Setup-1.0.44.exe",
-    "sha256": "c656164467111ccd1002220513d895f3dde7d507c85d4318e512831bc83087da",
-    "size": 10478917
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.45/ArnBrowser-Setup-1.0.45.exe",
+    "sha256": "63567c8d7f2d1111cefcdf11be642df4b3958af6209460d0445bfb06ed2ecac1",
+    "size": 10480585
   }
 }
