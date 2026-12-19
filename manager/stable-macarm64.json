@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-16T09:29:14Z",
-  "version": "1.0.46",
-  "released_at": "2026-12-16T09:29:14Z",
-  "notes": "Update Center: a button at the top right of the window shows new versions of the Manager and of your browser versions, with release notes, progress and Check now. The update strip across the top of the window is gone.",
+  "generated_at": "2026-12-19T06:48:14Z",
+  "version": "1.0.47",
+  "released_at": "2026-12-19T06:48:14Z",
+  "notes": "Easier bulk work: Bulk Create next to New Profile when the list is empty; after Bulk Create the Manager offers to assign your proxies (you can skip); Assign proxies asks before replacing proxies profiles already have; a clear Clear button in the selection bar, with Launch at the far right; new proxies are checked right after import. A failed update check now shows in the Update Center.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.46/ArnBrowser-Manager_1.0.46_macarm64.zip",
-    "sha256": "ef0576dae52045d326b354861c8afc4de984f3eef6d6511d4f5d652be0ca892e",
-    "size": 7438680
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.47/ArnBrowser-Manager_1.0.47_macarm64.zip",
+    "sha256": "85c4c242fce301a7d33a8b8c42d107e9d5154a58a9fae0549735443c86ea61dc",
+    "size": 7440266
   }
 }
