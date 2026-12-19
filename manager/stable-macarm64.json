@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:04:12Z",
-  "version": "1.0.48",
-  "released_at": "2026-12-19T07:04:12Z",
-  "notes": "The selection bar shows just the number of selected profiles with Clear right after it. Launching more than 5 profiles at once now asks first, so a big selection is never started by one stray click.",
+  "generated_at": "2026-12-19T07:09:16Z",
+  "version": "1.0.49",
+  "released_at": "2026-12-19T07:09:16Z",
+  "notes": "In the selection bar, Trash is now the last button at the far right, with Launch right before it.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.48/ArnBrowser-Manager_1.0.48_macarm64.zip",
-    "sha256": "4cef5c269b0e6048f2a5b447cc66a532ce76218160b644efa8110429d28413d2",
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.49/ArnBrowser-Manager_1.0.49_macarm64.zip",
+    "sha256": "e73cc2b70d3cd113691e5689bb50ca71f0fcd0d93be54eb7d09665683639ed26",
     "size": 7440245
   }
 }
