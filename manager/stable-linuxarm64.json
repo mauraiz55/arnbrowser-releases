@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:24:39Z",
-  "version": "1.0.46",
-  "released_at": "2026-12-19T07:24:39Z",
-  "notes": "Profiles: Bulk Create on an empty list; after Bulk Create the new profiles are selected and saved proxies can be assigned to them at once; Assign proxies asks before replacing proxies already assigned (default: only profiles without one); the bulk bar shows the selection count with Clear, puts Launch and Trash at the far right and asks before launching more than 5 profiles. Importing proxies checks the new ones right away. Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.46 once by hand (download page or .deb); later updates are automatic again.",
+  "generated_at": "2026-12-19T07:54:53Z",
+  "version": "1.0.47",
+  "released_at": "2026-12-19T07:54:53Z",
+  "notes": "Proxies: the check after an import or Check all goes on when you leave the Proxies page; its progress shows in the sidebar and the progress panel comes back on return. Bulk Create waits for a running proxy check before it generates, so new profiles get checked proxies. Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.47 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.46/arnmanager-1.0.46-linuxarm64",
-    "sha256": "f5c0c764993c4ea1308995649c0195958d2e3e2090255d36c103fe5a8b40bd5f",
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.47/arnmanager-1.0.47-linuxarm64",
+    "sha256": "dcd0e3f2509fa44ace5a08054accf2806edb795e708f1b4b22f93106cf0085a6",
     "size": 18489656
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.46/arnbrowser-manager_1.0.46_arm64.deb",
-    "sha256": "51732da12b940f6129caf6231bb2638e0e34e129afbe931b8399f65062219ba1",
-    "size": 5569500
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.47/arnbrowser-manager_1.0.47_arm64.deb",
+    "sha256": "bc537462b06bc3506d67c49a3e90d724164fc338c629e08323f273d8c2e31180",
+    "size": 5570268
   }
 }
