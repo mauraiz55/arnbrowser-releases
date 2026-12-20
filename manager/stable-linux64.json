@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:50:13Z",
-  "version": "1.0.47",
-  "released_at": "2026-12-19T07:50:13Z",
-  "notes": "Proxies: the check after an import or Check all goes on when you leave the Proxies page; its progress shows in the sidebar and the progress panel comes back on return. Bulk Create waits for a running proxy check before it generates, so new profiles get checked proxies. Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.47 once by hand (download page or .deb); later updates are automatic again.",
+  "generated_at": "2026-12-20T12:31:44Z",
+  "version": "1.0.48",
+  "released_at": "2026-12-20T12:31:44Z",
+  "notes": "Trash: the profile deleted last is listed first (was: by creation date, so an old profile deleted just now landed near the bottom). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.48 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linux64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.47/arnmanager-1.0.47-linux64",
-    "sha256": "618b6333ff1febc635f9ac4667b75e26039720ddffe55017012d50124868cd8b",
-    "size": 19549968
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.48/arnmanager-1.0.48-linux64",
+    "sha256": "d9f61e7c45933b1840fd8a1bc07b7be59d167402d09580d09beb7255a2a16c62",
+    "size": 19554064
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.47/arnbrowser-manager_1.0.47_amd64.deb",
-    "sha256": "62f31b9ae700a141038f3461865f6557bc90463d30c579d95c47a3888a410a0e",
-    "size": 6377088
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.48/arnbrowser-manager_1.0.48_amd64.deb",
+    "sha256": "c53b662596caad7285564369f82e4b7dfc25ac3864870f1c1366e9f784b45426",
+    "size": 6375072
   }
 }
