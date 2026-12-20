@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:37:09Z",
-  "version": "1.0.50",
-  "released_at": "2026-12-19T07:37:09Z",
-  "notes": "A proxy check keeps running when you leave the Proxies page; its progress shows next to Proxies in the sidebar and the result appears on any page. Bulk Create waits until a running proxy check is done.",
+  "generated_at": "2026-12-20T12:25:20Z",
+  "version": "1.0.51",
+  "released_at": "2026-12-20T12:25:20Z",
+  "notes": "The Trash lists the profile moved there last at the top.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.50/ArnBrowser-Manager_1.0.50_macarm64.zip",
-    "sha256": "55d111f3b191f3f3eb1367ed17a9e262844169ce2036a0faea31ed985fafbad0",
-    "size": 7440798
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.51/ArnBrowser-Manager_1.0.51_macarm64.zip",
+    "sha256": "d93887da6de0f72d52bea5aff6f5e57a9c3a3d6908b058b0ec30b84df083e74d",
+    "size": 7441824
   }
 }
