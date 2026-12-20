@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:54:53Z",
-  "version": "1.0.47",
-  "released_at": "2026-12-19T07:54:53Z",
-  "notes": "Proxies: the check after an import or Check all goes on when you leave the Proxies page; its progress shows in the sidebar and the progress panel comes back on return. Bulk Create waits for a running proxy check before it generates, so new profiles get checked proxies. Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.47 once by hand (download page or .deb); later updates are automatic again.",
+  "generated_at": "2026-12-20T12:39:18Z",
+  "version": "1.0.48",
+  "released_at": "2026-12-20T12:39:18Z",
+  "notes": "Trash: the profile deleted last is listed first (was: by creation date, so an old profile deleted just now landed near the bottom). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.48 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.47/arnmanager-1.0.47-linuxarm64",
-    "sha256": "dcd0e3f2509fa44ace5a08054accf2806edb795e708f1b4b22f93106cf0085a6",
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.48/arnmanager-1.0.48-linuxarm64",
+    "sha256": "d183c7363a56a60ed166a0380245a0eca62c7b339a0ce0457c778f91c1200740",
     "size": 18489656
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.47/arnbrowser-manager_1.0.47_arm64.deb",
-    "sha256": "bc537462b06bc3506d67c49a3e90d724164fc338c629e08323f273d8c2e31180",
-    "size": 5570268
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.48/arnbrowser-manager_1.0.48_arm64.deb",
+    "sha256": "53d804e8771bb2058b380ad1c08437cd152a8a6ed222c77d1893adb0762de635",
+    "size": 5568148
   }
 }
