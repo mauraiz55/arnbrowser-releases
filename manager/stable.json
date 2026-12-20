@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-19T07:48:27Z",
-  "version": "1.0.46",
-  "released_at": "2026-12-19T07:48:27Z",
-  "notes": "Proxies: the check after an import or Check all goes on when you leave the Proxies page; its progress shows in the sidebar and the progress panel comes back on return. Bulk Create waits for a running proxy check before it generates, so new profiles get checked proxies.",
+  "generated_at": "2026-12-20T12:29:19Z",
+  "version": "1.0.47",
+  "released_at": "2026-12-20T12:29:19Z",
+  "notes": "Trash: the profile deleted last is listed first (was: by creation date, so an old profile deleted just now landed near the bottom).",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.46/arnmanager-1.0.46.exe",
-    "sha256": "2063a4a6a442b92c958409a1ab8ce744fba7bda5b7c3922a9fc72d441716253b",
-    "size": 21372928
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.47/arnmanager-1.0.47.exe",
+    "sha256": "a46d471407f6879d2205685ce6a66ef529c7fa02d0ec51e534c854fe85a6916d",
+    "size": 21374976
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.46/ArnBrowser-Setup-1.0.46.exe",
-    "sha256": "7e9b0e349fec10535b3e9f9acfc8af3b9345e4c2635bbc6e5e95a0755ab9fd88",
-    "size": 10480886
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.47/ArnBrowser-Setup-1.0.47.exe",
+    "sha256": "f5692a9918ba4052b1006c23adc6e624d964526f63a00a6347d33c5a2efce569",
+    "size": 10482103
   }
 }
