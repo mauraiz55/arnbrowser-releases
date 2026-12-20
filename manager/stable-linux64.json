@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-20T12:31:44Z",
-  "version": "1.0.48",
-  "released_at": "2026-12-20T12:31:44Z",
-  "notes": "Trash: the profile deleted last is listed first (was: by creation date, so an old profile deleted just now landed near the bottom). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.48 once by hand (download page or .deb); later updates are automatic again.",
+  "generated_at": "2026-12-20T13:21:23Z",
+  "version": "1.0.49",
+  "released_at": "2026-12-20T13:21:23Z",
+  "notes": "Updates and browser versions are read only from GitHub (the old R2 server is no longer used). Linux 1.0.43/1.0.44 cannot read this update list (\"unsupported format 2\"): install 1.0.49 once by hand (download page or .deb); later updates are automatic again.",
   "platform": "linux64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.48/arnmanager-1.0.48-linux64",
-    "sha256": "d9f61e7c45933b1840fd8a1bc07b7be59d167402d09580d09beb7255a2a16c62",
-    "size": 19554064
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.49/arnmanager-1.0.49-linux64",
+    "sha256": "41aee41026779c307183fb10c6c0286b854cdee130c538913fa4e120ae16f88e",
+    "size": 19554032
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.48/arnbrowser-manager_1.0.48_amd64.deb",
-    "sha256": "c53b662596caad7285564369f82e4b7dfc25ac3864870f1c1366e9f784b45426",
-    "size": 6375072
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.49/arnbrowser-manager_1.0.49_amd64.deb",
+    "sha256": "9c3df15a8b300e38010084bfd9d4733419bc0b49c726b17faf626a9eb8852168",
+    "size": 6374888
   }
 }
