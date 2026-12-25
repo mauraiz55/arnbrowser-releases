@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-20T13:19:22Z",
-  "version": "1.0.48",
-  "released_at": "2026-12-20T13:19:22Z",
-  "notes": "Updates and browser versions are read only from GitHub (the old R2 server is no longer used).",
+  "generated_at": "2026-12-25T23:28:13Z",
+  "version": "1.0.49",
+  "released_at": "2026-12-25T23:28:13Z",
+  "notes": "Language now has four choices: English, English + IP, Based on IP and Custom, in the profile page, Bulk Create and Settings. New profiles start with English + IP: English first, then the language of the proxy's country. Existing profiles do not change. A timezone or language you picked yourself stays when you assign or check a proxy.",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.48/arnmanager-1.0.48.exe",
-    "sha256": "a488c529352146bd7ac376022488d840e4af8d60e49cc3d04344e926f6c4f0a2",
-    "size": 21374976
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.49/arnmanager-1.0.49.exe",
+    "sha256": "3878dc85b64aa0bb7b2f0b249ad276023a180465ad4c89aa28066e57755a2f6f",
+    "size": 21378048
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.48/ArnBrowser-Setup-1.0.48.exe",
-    "sha256": "e8ae9aaf9e3c27183c2bdbf3594956ee75a88df806c030595f97c682f84ac77e",
-    "size": 10482031
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.49/ArnBrowser-Setup-1.0.49.exe",
+    "sha256": "e110fe8ad3906d8ff009a35612d238c6a4737f027a50344c6ae7504b68917ac4",
+    "size": 10483147
   }
 }
