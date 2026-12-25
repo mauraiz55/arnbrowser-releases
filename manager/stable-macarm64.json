@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-20T13:09:33Z",
-  "version": "1.0.52",
-  "released_at": "2026-12-20T13:09:33Z",
-  "notes": "Updates are read only from GitHub (no R2 fallback).",
+  "generated_at": "2026-12-25T23:19:23Z",
+  "version": "1.0.53",
+  "released_at": "2026-12-25T23:19:23Z",
+  "notes": "New language options English and English + IP (English first, then the language of the proxy's country); English + IP is the default for new profiles. A custom language or timezone stays when a proxy is set.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.52/ArnBrowser-Manager_1.0.52_macarm64.zip",
-    "sha256": "aa74b6339d8b51024cbd9eea8cf811656692de18ecb49f657f8776ea677fe212",
-    "size": 7441721
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.53/ArnBrowser-Manager_1.0.53_macarm64.zip",
+    "sha256": "a65510f734534c88e6667f9cc9b49eae93ef599202c3d640f2045f2d13c841cf",
+    "size": 7443398
   }
 }
