@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-25T23:33:42Z",
-  "version": "1.0.50",
-  "released_at": "2026-12-25T23:33:42Z",
-  "notes": "Language now has four choices: English, English + IP, Based on IP and Custom, in the profile page, Bulk Create and Settings. New profiles start with English + IP: English first, then the language of the proxy's country. Existing profiles do not change. A timezone or language you picked yourself stays when you assign or check a proxy.",
+  "generated_at": "2026-12-26T00:04:47Z",
+  "version": "1.0.51",
+  "released_at": "2026-12-26T00:04:47Z",
+  "notes": "Checking a proxy no longer replaces the coordinates of a profile whose location is set to Custom.",
   "platform": "linux64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.50/arnmanager-1.0.50-linux64",
-    "sha256": "85cf1d99e06d05f6650ce6cbf50f2dfd54ba6d66b93695ec3b7473cc5f83e52c",
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.51/arnmanager-1.0.51-linux64",
+    "sha256": "0bbd9731b2aafabb18c6b4749a1da7e9d583e7a637437712db893a9ddb87480f",
     "size": 19554032
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.50/arnbrowser-manager_1.0.50_amd64.deb",
-    "sha256": "8ab0dab690ddce36465ee11f939a5e42222e130f9da25b4841372f34a10b6d6e",
-    "size": 6376676
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-x64-1.0.51/arnbrowser-manager_1.0.51_amd64.deb",
+    "sha256": "efa4b4416204a5072042c1d378b2e579cc02caabddae334c16bd4e445c88313d",
+    "size": 6376828
   }
 }
