@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-28T19:58:01Z",
+  "generated_at": "2026-12-28T23:52:34Z",
   "kernels": [
     {
       "milestone": 157,
-      "version": "157.0.8103.78.15",
+      "version": "157.0.8103.78.16",
       "ua_version": "157.0.0.0",
       "status": "active",
       "default": true,
       "platforms": {
         "linux64": {
-          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-linux-x64-157.0.8103.78.15/arnbrowser-engine_157.0.8103.78.15_linux64.tar.xz",
-          "sha256": "99c1f8df735e9d498b7404af3a43ffc3b9fa32c6c921ce0f94f4ae5638306e20",
-          "size": 218995436,
-          "version": "157.0.8103.78.15"
+          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-linux-x64-157.0.8103.78.16/arnbrowser-engine_157.0.8103.78.16_linux64.tar.xz",
+          "sha256": "d9d2991a30b8db395c3eb66923bea8e253acc0bdd4920373879c3a048989ccf9",
+          "size": 219039860,
+          "version": "157.0.8103.78.16"
         }
       }
     }
