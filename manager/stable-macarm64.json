@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-29T23:13:36Z",
-  "version": "1.0.55",
-  "released_at": "2026-12-29T23:13:36Z",
-  "notes": "After Bulk Create or assigning proxies, the profiles no longer stay selected.",
+  "generated_at": "2026-12-29T23:22:17Z",
+  "version": "1.0.56",
+  "released_at": "2026-12-29T23:22:17Z",
+  "notes": "Pressing Enter in a Bulk Create field no longer creates the profiles; only the Generate button does.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.55/ArnBrowser-Manager_1.0.55_macarm64.zip",
-    "sha256": "8e8857f3ea45ed2d459df06331fe9897aed86b7b8e0fa984647713cec6cea927",
-    "size": 7443406
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.56/ArnBrowser-Manager_1.0.56_macarm64.zip",
+    "sha256": "b8c3e4cb6367a544c69a6e5e01737ef1cdbd6bfefba368e67de8f763c8a714fd",
+    "size": 7443615
   }
 }
