@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-26T00:09:01Z",
-  "version": "1.0.50",
-  "released_at": "2026-12-26T00:09:01Z",
-  "notes": "Language now has four choices: English, English + IP, Based on IP and Custom, in the profile page, Bulk Create and Settings. New profiles start with English + IP: English first, then the language of the proxy's country. Existing profiles do not change. A timezone or language you picked yourself stays when you assign or check a proxy. Checking a proxy no longer replaces the coordinates of a profile whose location is set to Custom.",
+  "generated_at": "2026-12-29T23:53:56Z",
+  "version": "1.0.51",
+  "released_at": "2026-12-29T23:53:56Z",
+  "notes": "After Bulk Create or after assigning proxies, no profile stays selected any more. Pressing Enter in a Bulk Create field no longer creates the profiles; only the Generate button does.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.50/arnmanager-1.0.50-linuxarm64",
-    "sha256": "0d94ff61f26a21c9162627a61f5b724cc6168914ca54c014dddb29f1c06159e7",
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.51/arnmanager-1.0.51-linuxarm64",
+    "sha256": "3d23cd538b5b7f9eb02650cfd2c80b8eff90f9535377864502c8f5aa50ec5cfa",
     "size": 18489656
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.50/arnbrowser-manager_1.0.50_arm64.deb",
-    "sha256": "3e4096af97083bbfd5432ea48e64a70f9b406683519e612a93173d842d80fd40",
-    "size": 5571204
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.51/arnbrowser-manager_1.0.51_arm64.deb",
+    "sha256": "e45f5f89b82fadd007bb321c7d6d3719b10a05b6acce724e75ba34f5591846ad",
+    "size": 5568376
   }
 }
