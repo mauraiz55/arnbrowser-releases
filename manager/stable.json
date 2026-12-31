@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-29T23:53:50Z",
-  "version": "1.0.51",
-  "released_at": "2026-12-29T23:53:50Z",
-  "notes": "After Bulk Create or after assigning proxies, no profile stays selected any more. Pressing Enter in a Bulk Create field no longer creates the profiles; only the Generate button does.",
+  "generated_at": "2026-12-31T12:33:35Z",
+  "version": "1.0.52",
+  "released_at": "2026-12-31T12:33:35Z",
+  "notes": "Engine 159 next to 157: new profiles and Bulk Create use ArnBrowser 159, existing profiles stay on 157 with their cookies and logins. A profile can be moved to 159 from its menu, but not back. Random versions are the 5 newest of the chosen engine, and the version lists show only those. After the update, install ArnBrowser 159 in Settings, Browser versions.",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.51/arnmanager-1.0.51.exe",
-    "sha256": "9013161b246762a2d2544a569c350f9476d9ff34dcbc7e25d3b88d5afb1ed102",
-    "size": 21378048
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.52/arnmanager-1.0.52.exe",
+    "sha256": "e99048d844e0f15cbe70776e1881af8e49e180b69abbb30166468d7048977a0c",
+    "size": 21440000
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.51/ArnBrowser-Setup-1.0.51.exe",
-    "sha256": "c7ddb07109afeebd3507c6ad04bdb624f3a8011c2d53c4d4ca269518e45dd762",
-    "size": 10483219
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-windows-1.0.52/ArnBrowser-Setup-1.0.52.exe",
+    "sha256": "005fe0a7666a22c348a0dd79940ab777e4e3427418d82dc822f07ff7be4e8fcb",
+    "size": 10504771
   }
 }
