@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-31T12:24:01Z",
+  "kernels": [
+    {
+      "milestone": 159,
+      "version": "159.0.8154.112.5",
+      "ua_version": "159.0.0.0",
+      "status": "active",
+      "default": true,
+      "platforms": {
+        "win64": {
+          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-windows-159.0.8154.112.5/arnbrowser-engine_159.0.8154.112.5_win64.zip",
+          "sha256": "e4d5b3b026c12c990aedb939da9e0c77037afd97f9dc394b7bb2aad587e77a81",
+          "size": 271794648,
+          "version": "159.0.8154.112.5"
+        }
+      }
+    },
+    {
+      "milestone": 157,
+      "version": "157.0.8103.78.16",
+      "ua_version": "157.0.0.0",
+      "status": "active",
+      "platforms": {
+        "win64": {
+          "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/engine-windows-157.0.8103.78.16/arnbrowser-engine_157.0.8103.78.16_win64.zip",
+          "sha256": "ca77c0dca7df0d8293b2a7924c15c6e55a970efa51d8987bcf7557b208135f7b",
+          "size": 274817885,
+          "version": "157.0.8103.78.16"
+        }
+      }
+    }
+  ]
+}
