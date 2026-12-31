@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-29T23:22:17Z",
-  "version": "1.0.56",
-  "released_at": "2026-12-29T23:22:17Z",
-  "notes": "Pressing Enter in a Bulk Create field no longer creates the profiles; only the Generate button does.",
+  "generated_at": "2026-12-31T11:08:24Z",
+  "version": "1.0.57",
+  "released_at": "2026-12-31T11:08:24Z",
+  "notes": "Engine 159 next to 157: new profiles and Bulk Create use ArnBrowser 159, existing profiles stay on 157 with their cookies and logins. A profile can be moved to 159 from its menu. Random versions are the 5 newest of the chosen engine.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.56/ArnBrowser-Manager_1.0.56_macarm64.zip",
-    "sha256": "b8c3e4cb6367a544c69a6e5e01737ef1cdbd6bfefba368e67de8f763c8a714fd",
-    "size": 7443615
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.57/ArnBrowser-Manager_1.0.57_macarm64.zip",
+    "sha256": "c266d041b8664541885898be0340e07fcc7e7cd573e1d34484edd2eec9257835",
+    "size": 7467459
   }
 }
