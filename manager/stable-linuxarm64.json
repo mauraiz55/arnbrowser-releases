@@ -1,19 +1,19 @@
 {
   "schema": 2,
   "product": "arnmanager",
-  "generated_at": "2026-12-29T23:53:56Z",
-  "version": "1.0.51",
-  "released_at": "2026-12-29T23:53:56Z",
-  "notes": "After Bulk Create or after assigning proxies, no profile stays selected any more. Pressing Enter in a Bulk Create field no longer creates the profiles; only the Generate button does.",
+  "generated_at": "2026-12-31T13:09:56Z",
+  "version": "1.0.52",
+  "released_at": "2026-12-31T13:09:56Z",
+  "notes": "Engine 159 next to 157: new profiles and Bulk Create use ArnBrowser 159, existing profiles stay on 157 with their cookies and logins. A profile can be moved to 159 from its menu, but not back. Random versions are the 5 newest of the chosen engine, and the version lists show only those. After the update, install ArnBrowser 159 in Settings, Browser versions.",
   "platform": "linuxarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.51/arnmanager-1.0.51-linuxarm64",
-    "sha256": "3d23cd538b5b7f9eb02650cfd2c80b8eff90f9535377864502c8f5aa50ec5cfa",
-    "size": 18489656
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.52/arnmanager-1.0.52-linuxarm64",
+    "sha256": "188c93fca3a60ec9b67656e35689baffa505bf2030cf6ed765f48ad50bfe2086",
+    "size": 18489784
   },
   "installer": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.51/arnbrowser-manager_1.0.51_arm64.deb",
-    "sha256": "e45f5f89b82fadd007bb321c7d6d3719b10a05b6acce724e75ba34f5591846ad",
-    "size": 5568376
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-linux-arm64-1.0.52/arnbrowser-manager_1.0.52_arm64.deb",
+    "sha256": "d7d410cffb71b7265d31d4e008ff7ea3cd2523f378813381317450ede12de893",
+    "size": 5588468
   }
 }
