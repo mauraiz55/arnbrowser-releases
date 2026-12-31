@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "product": "arnmanager",
-  "generated_at": "2026-12-31T11:08:24Z",
-  "version": "1.0.57",
-  "released_at": "2026-12-31T11:08:24Z",
-  "notes": "Engine 159 next to 157: new profiles and Bulk Create use ArnBrowser 159, existing profiles stay on 157 with their cookies and logins. A profile can be moved to 159 from its menu. Random versions are the 5 newest of the chosen engine.",
+  "generated_at": "2026-12-31T11:26:29Z",
+  "version": "1.0.58",
+  "released_at": "2026-12-31T11:26:29Z",
+  "notes": "Version lists show only the five versions in use: with engine 159 Chrome and Edge 159 to 155, with 157 157 to 153.",
   "platform": "macarm64",
   "package": {
-    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.57/ArnBrowser-Manager_1.0.57_macarm64.zip",
-    "sha256": "c266d041b8664541885898be0340e07fcc7e7cd573e1d34484edd2eec9257835",
-    "size": 7467459
+    "url": "https://github.com/mauraiz55/arnbrowser-releases/releases/download/manager-macos-1.0.58/ArnBrowser-Manager_1.0.58_macarm64.zip",
+    "sha256": "d7a63380355a4bafdb7c15f9fc344bef3c19e0ed01d9c7bbedf838c4bdcef504",
+    "size": 7467447
   }
 }
